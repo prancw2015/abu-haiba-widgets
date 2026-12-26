@@ -50,7 +50,7 @@ object PrayerLiveNotifier {
         ensureChannel(context)
         val info = PrayerEngine.computeToday(settings)
         val next = info.prayers.getOrNull(info.nextPrayerIndex) ?: return
-        val nextTime = if (settings.use24Hour) next.time24 else next.time12
+        val nextTime = next.time12
 
         val title = "${next.nameAr} • $nextTime (بعد ${info.remainingFormatted})"
         val hijri = "${info.hijriDay} ${info.hijriMonthAr} ${info.hijriYear}"
