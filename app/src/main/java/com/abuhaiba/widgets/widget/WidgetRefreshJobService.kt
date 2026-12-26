@@ -7,6 +7,7 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import com.abuhaiba.widgets.data.WidgetRepository
+import com.abuhaiba.widgets.engine.PrayerLiveNotifier
 import com.abuhaiba.widgets.engine.WeatherEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,8 +23,10 @@ class WidgetRefreshJobService : JobService() {
         scope.launch {
             runCatching {
                 val repo = WidgetRepository(applicationContext)
-                WeatherEngine.refreshWeather(applicationContext, repo.globalSettings.value)
+                val settings = repo.globalSettings.value
+                WeatherEngine.refreshWeather(applicationContext, settings)
                 WidgetUpdater.updateAllWidgets(applicationContext)
+                PrayerLiveNotifier.showOrUpdate(applicationContext, settings)
             }
             jobFinished(params, false)
         }
