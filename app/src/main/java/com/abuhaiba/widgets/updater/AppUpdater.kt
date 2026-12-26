@@ -46,6 +46,7 @@ object AppUpdater {
     private const val GITHUB_OWNER = "prancw2015"
     private const val GITHUB_REPO = "abu-haiba-widgets"
     private const val VERSION_JSON_URL = "https://raw.githubusercontent.com/$GITHUB_OWNER/$GITHUB_REPO/releases/version.json"
+    private const val LATEST_RELEASE_API = "https://api.github.com/repos/$GITHUB_OWNER/$GITHUB_REPO/releases/latest"
 
     @Volatile
     private var cancelRequested = false
@@ -72,11 +73,15 @@ object AppUpdater {
 
     suspend fun checkForUpdate(currentVersion: String): Result<AppUpdateInfo?> = withContext(Dispatchers.IO) {
         runCatching {
-            val conn = (URL("$VERSION_JSON_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 12_000
-                readTimeout = 12_000
-                useCaches = false
-                setRequestProperty("Cache-Control", "no-cache")
+            val fromManifest = runCatching { fetchFromVersionJson(currentVersion) }.getOrNull()
+            if (fromManifest != null) {
+                return@runCatching fromManifest.takeIf { isNewerVersion(it.versionName, currentVersion) }
+            }
+
+            val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 15_000
+                setRequestProperty("Accept", "application/vnd.github+json")
                 setRequestProperty("User-Agent", "AbuHaibaWidgets/$currentVersion")
             }
             try {
@@ -86,25 +91,61 @@ object AppUpdater {
                 }
                 val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val json = JSONObject(body)
-                val remoteVersion = json.optString("versionName").removePrefix("v").removePrefix("V").trim()
+                val remoteVersion = json.optString("tag_name").removePrefix("v").removePrefix("V").trim()
                 if (remoteVersion.isBlank() || !isNewerVersion(remoteVersion, currentVersion)) {
                     return@runCatching null
                 }
                 val assets = json.optJSONArray("assets") ?: return@runCatching null
-                val chosen = assets.optJSONObject(0) ?: return@runCatching null
+                val chosen = (0 until assets.length())
+                    .mapNotNull { assets.optJSONObject(it) }
+                    .firstOrNull { it.optString("name").lowercase().endsWith(".apk") }
+                    ?: return@runCatching null
                 AppUpdateInfo(
                     versionName = remoteVersion,
-                    releaseTitle = json.optString("releaseTitle").ifBlank { "الإصدار $remoteVersion" },
-                    releaseNotes = json.optString("releaseNotes").ifBlank { "تحسينات عامة وإصلاحات." },
-                    downloadUrl = chosen.optString("url"),
+                    releaseTitle = json.optString("name").ifBlank { "الإصدار $remoteVersion" },
+                    releaseNotes = json.optString("body").ifBlank { "تحسينات عامة وإصلاحات." },
+                    downloadUrl = chosen.optString("browser_download_url"),
                     assetName = chosen.optString("name"),
                     assetSizeBytes = chosen.optLong("size", 0L),
-                    htmlUrl = json.optString("htmlUrl"),
-                    sha256 = chosen.optString("sha256", "")
+                    htmlUrl = json.optString("html_url")
                 )
             } finally {
                 conn.disconnect()
             }
+        }
+    }
+
+    private fun fetchFromVersionJson(currentVersion: String): AppUpdateInfo? {
+        val conn = (URL("$VERSION_JSON_URL?t=${System.currentTimeMillis()}").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12_000
+            readTimeout = 12_000
+            useCaches = false
+            setRequestProperty("Cache-Control", "no-cache")
+            setRequestProperty("Pragma", "no-cache")
+            setRequestProperty("User-Agent", "AbuHaibaWidgets/$currentVersion")
+        }
+        return try {
+            if (conn.responseCode !in 200..299) return null
+            val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val json = JSONObject(body)
+            val remoteVersion = json.optString("versionName").removePrefix("v").removePrefix("V").trim()
+            if (remoteVersion.isBlank()) return null
+            val assets = json.optJSONArray("assets") ?: return null
+            val chosen = assets.optJSONObject(0) ?: return null
+            val url = chosen.optString("url").ifBlank { chosen.optString("browser_download_url") }
+            if (url.isBlank()) return null
+            AppUpdateInfo(
+                versionName = remoteVersion,
+                releaseTitle = json.optString("releaseTitle").ifBlank { "الإصدار $remoteVersion" },
+                releaseNotes = json.optString("releaseNotes").ifBlank { "تحسينات عامة وإصلاحات." },
+                downloadUrl = url,
+                assetName = chosen.optString("name"),
+                assetSizeBytes = chosen.optLong("size", 0L),
+                htmlUrl = json.optString("htmlUrl"),
+                sha256 = chosen.optString("sha256", "")
+            )
+        } finally {
+            conn.disconnect()
         }
     }
 
@@ -156,6 +197,10 @@ object AppUpdater {
                             onProgress(pct, "${pct.toInt()}% • $dlMb / $totMb MB")
                         }
                     }
+                }
+                if (!apkFile.exists() || apkFile.length() < 100_000L) {
+                    apkFile.delete()
+                    throw IllegalStateException("ملف التحديث غير مكتمل، أعد المحاولة")
                 }
                 if (info.sha256.isNotBlank()) {
                     val actual = computeSha256(apkFile)
