@@ -1,0 +1,15 @@
+{
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "releaseTitle": "Abu Haiba Widgets v1.0.0 — الإصدار الأول",
+  "releaseNotes": "- 24 ويدجت متكامل: مواقيت الصلاة الأوفلاين، الساعات والتقويم، الطقس، المسبحة الإلكترونية التفاعلية، الأذكار، مؤشرات الجهاز، إطار الصور، المشغّل، واختصارات عائلة أبو هيبة\n- خلفية زجاجية مع تدرج شفافية وتحكم كامل بالشفافية وقوة التدرج\n- التحكم في طول الكشيدة (0–14) و5 أشكال فنية لكتابة الأيام\n- محرر موحد مباشر مع دعم الإضافة للشاشة الرئيسية والنسخ الاحتياطي JSON\n- تحديث داخلي أونلاين من GitHub وإشعارات كل 12 ساعة",
+  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v1.0.0",
+  "assets": [
+    {
+      "name": "AbuHaibaWidgets-v1.0.0-release.apk",
+      "size": 13188866,
+      "sha256": "d9b16c38ec268a49118c87e5acf4291a82d586523a196149b540b3f1901726ca",
+      "url": "https://github.com/prancw2015/abu-haiba-widgets/raw/releases/AbuHaibaWidgets-v1.0.0-release.apk"
+    }
+  ]
+}
