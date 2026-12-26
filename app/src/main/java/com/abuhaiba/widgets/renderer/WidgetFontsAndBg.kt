@@ -1,0 +1,245 @@
+package com.abuhaiba.widgets.renderer
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Build
+import androidx.core.content.res.ResourcesCompat
+import com.abuhaiba.widgets.R
+import com.abuhaiba.widgets.data.DayCalligraphyStyle
+import com.abuhaiba.widgets.data.GlassStyle
+import com.abuhaiba.widgets.data.WidgetInstanceConfig
+import com.abuhaiba.widgets.engine.PrayerEngine
+import java.util.Calendar
+import kotlin.math.cos
+import kotlin.math.sin
+
+object WidgetFonts {
+    private var plexReg: Typeface? = null
+    private var plexMed: Typeface? = null
+    private var plexBold: Typeface? = null
+    private var amiriBold: Typeface? = null
+    private var ruqaaBold: Typeface? = null
+    private var reemKufi: Typeface? = null
+
+    fun plexRegular(ctx: Context): Typeface = plexReg ?: load(ctx, R.font.plex_arabic_regular).also { plexReg = it }
+    fun plexMedium(ctx: Context): Typeface = plexMed ?: load(ctx, R.font.plex_arabic_medium).also { plexMed = it }
+    fun plexBold(ctx: Context): Typeface = plexBold ?: load(ctx, R.font.plex_arabic_bold).also { plexBold = it }
+    fun amiriBold(ctx: Context): Typeface = amiriBold ?: load(ctx, R.font.amiri_bold).also { amiriBold = it }
+    fun ruqaaBold(ctx: Context): Typeface = ruqaaBold ?: load(ctx, R.font.aref_ruqaa_bold).also { ruqaaBold = it }
+    fun reemKufi(ctx: Context): Typeface = reemKufi ?: load(ctx, R.font.reem_kufi).also { reemKufi = it }
+
+    private fun load(ctx: Context, resId: Int): Typeface =
+        runCatching { ResourcesCompat.getFont(ctx, resId) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+}
+
+data class ResolvedPalette(
+    val bgPrimary: Int,
+    val bgSecondary: Int,
+    val text: Int,
+    val clock: Int,
+    val accent: Int
+)
+
+object WidgetDrawHelper {
+
+    fun resolvePalette(context: Context, cfg: WidgetInstanceConfig): ResolvedPalette {
+        if (cfg.dynamicWallpaperColors && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val bg1 = runCatching { context.getColor(android.R.color.system_neutral1_900) }.getOrDefault(cfg.bgColorHex.toInt())
+            val bg2 = runCatching { context.getColor(android.R.color.system_accent2_800) }.getOrDefault(cfg.bgSecondaryHex.toInt())
+            val acc = runCatching { context.getColor(android.R.color.system_accent1_300) }.getOrDefault(cfg.accentColorHex.toInt())
+            val txt = runCatching { context.getColor(android.R.color.system_neutral1_50) }.getOrDefault(cfg.textColorHex.toInt())
+            return ResolvedPalette(bg1, bg2, txt, txt, acc)
+        }
+        return ResolvedPalette(
+            bgPrimary = cfg.bgColorHex.toInt(),
+            bgSecondary = cfg.bgSecondaryHex.toInt(),
+            text = cfg.textColorHex.toInt(),
+            clock = cfg.clockColorHex.toInt(),
+            accent = cfg.accentColorHex.toInt()
+        )
+    }
+
+    fun resolveDayTypeface(context: Context, style: DayCalligraphyStyle): Typeface = when (style) {
+        DayCalligraphyStyle.RUQAA -> WidgetFonts.ruqaaBold(context)
+        DayCalligraphyStyle.AMIRI_KASHIDA -> WidgetFonts.amiriBold(context)
+        DayCalligraphyStyle.REEM_KUFI -> WidgetFonts.reemKufi(context)
+        DayCalligraphyStyle.MODERN_PLEX -> WidgetFonts.plexBold(context)
+        DayCalligraphyStyle.ENGLISH_BADGE -> WidgetFonts.plexBold(context)
+    }
+
+    fun formatDayTitle(cal: Calendar, cfg: WidgetInstanceConfig): String {
+        return when (cfg.dayStyle) {
+            DayCalligraphyStyle.ENGLISH_BADGE -> PrayerEngine.dayNameEn(cal)
+            DayCalligraphyStyle.AMIRI_KASHIDA,
+            DayCalligraphyStyle.RUQAA,
+            DayCalligraphyStyle.REEM_KUFI,
+            DayCalligraphyStyle.MODERN_PLEX -> {
+                val base = PrayerEngine.dayNameAr(cal)
+                if (cfg.kashidaLength > 0) PrayerEngine.applyKashida(base, cfg.kashidaLength) else base
+            }
+        }
+    }
+
+    fun withAlpha(color: Int, alpha01: Float): Int {
+        val a = (alpha01.coerceIn(0f, 1f) * 255f).toInt().coerceIn(0, 255)
+        return Color.argb(a, Color.red(color), Color.green(color), Color.blue(color))
+    }
+
+    fun drawCardBackground(
+        canvas: Canvas,
+        bounds: RectF,
+        radiusPx: Float,
+        cfg: WidgetInstanceConfig,
+        palette: ResolvedPalette
+    ) {
+        val baseAlpha = (cfg.glassOpacityPercent.coerceIn(10, 100) / 100f)
+        val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        when (cfg.glassStyle) {
+            GlassStyle.SOLID -> {
+                fillPaint.color = withAlpha(palette.bgPrimary, baseAlpha)
+            }
+            GlassStyle.FROSTED_GLASS -> {
+                val frostedAlpha = (baseAlpha * 0.72f).coerceIn(0.12f, 0.90f)
+                fillPaint.shader = LinearGradient(
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    withAlpha(palette.bgPrimary, frostedAlpha),
+                    withAlpha(palette.bgSecondary, frostedAlpha * 0.92f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            GlassStyle.GLASS_GRADIENT -> {
+                val falloff = (cfg.glassGradientStrength.coerceIn(0, 100) / 100f)
+                val topAlpha = (baseAlpha * 0.85f).coerceIn(0.16f, 0.95f)
+                val bottomAlpha = (topAlpha * (1f - falloff * 0.78f)).coerceIn(0.06f, topAlpha)
+                fillPaint.shader = LinearGradient(
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    intArrayOf(
+                        withAlpha(palette.bgPrimary, topAlpha),
+                        withAlpha(palette.bgSecondary, (topAlpha + bottomAlpha) / 2f),
+                        withAlpha(palette.bgPrimary, bottomAlpha)
+                    ),
+                    floatArrayOf(0f, 0.55f, 1f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+        }
+        canvas.drawRoundRect(bounds, radiusPx, radiusPx, fillPaint)
+
+        // Frosted glass sheen + crisp specular border
+        if (cfg.glassStyle != GlassStyle.SOLID) {
+            val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    bounds.left, bounds.top, bounds.left, bounds.top + bounds.height() * 0.45f,
+                    Color.argb(42, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRoundRect(bounds, radiusPx, radiusPx, sheenPaint)
+
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = (bounds.width() * 0.0045f).coerceAtLeast(1.8f)
+                shader = LinearGradient(
+                    bounds.left, bounds.top, bounds.right, bounds.bottom,
+                    Color.argb(115, 255, 255, 255),
+                    Color.argb(30, 255, 255, 255),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            val inset = borderPaint.strokeWidth / 2f
+            val borderRect = RectF(
+                bounds.left + inset,
+                bounds.top + inset,
+                bounds.right - inset,
+                bounds.bottom - inset
+            )
+            canvas.drawRoundRect(borderRect, radiusPx, radiusPx, borderPaint)
+        }
+    }
+
+    /**
+     * Draws Roofa-style dotted/solid circular progress gauge (used in Next Prayer, Storage, Battery, RAM, Steps).
+     */
+    fun drawDottedGauge(
+        canvas: Canvas,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        fraction: Float,
+        activeColor: Int,
+        trackColor: Int,
+        dots: Int = 36
+    ) {
+        val dotRadius = (radius * 0.042f).coerceAtLeast(2.2f)
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = withAlpha(trackColor, 0.42f)
+        }
+        val activeSteps = (dots * fraction.coerceIn(0f, 1f)).toInt()
+        for (i in 0 until dots) {
+            val angleRad = Math.toRadians((-90.0 + (360.0 * i / dots)))
+            val x = cx + (radius * cos(angleRad)).toFloat()
+            val y = cy + (radius * sin(angleRad)).toFloat()
+            if (i >= activeSteps) {
+                canvas.drawCircle(x, y, dotRadius, dotPaint)
+            }
+        }
+
+        if (fraction > 0.01f) {
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = dotRadius * 2.5f
+                strokeCap = Paint.Cap.ROUND
+                color = activeColor
+            }
+            val arcRect = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+            canvas.drawArc(arcRect, -90f, 360f * fraction.coerceIn(0f, 1f), false, arcPaint)
+        }
+    }
+
+    /**
+     * Draws subtle arabesque corner flourishes for classic calligraphy cards (Roofa 5 & 7).
+     */
+    fun drawCornerFlourish(canvas: Canvas, bounds: RectF, color: Int) {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = (bounds.width() * 0.004f).coerceAtLeast(1.5f)
+            this.color = withAlpha(color, 0.22f)
+        }
+        val s = bounds.height() * 0.20f
+        // Top-right & bottom-left graceful curves
+        val path = Path().apply {
+            moveTo(bounds.right - s * 1.4f, bounds.top + s * 0.25f)
+            quadTo(bounds.right - s * 0.35f, bounds.top + s * 0.25f, bounds.right - s * 0.25f, bounds.top + s * 1.3f)
+            moveTo(bounds.right - s * 0.9f, bounds.top + s * 0.45f)
+            quadTo(bounds.right - s * 0.45f, bounds.top + s * 0.45f, bounds.right - s * 0.45f, bounds.top + s * 0.95f)
+
+            moveTo(bounds.left + s * 1.4f, bounds.bottom - s * 0.25f)
+            quadTo(bounds.left + s * 0.35f, bounds.bottom - s * 0.25f, bounds.left + s * 0.25f, bounds.bottom - s * 1.3f)
+            moveTo(bounds.left + s * 0.9f, bounds.bottom - s * 0.45f)
+            quadTo(bounds.left + s * 0.45f, bounds.bottom - s * 0.45f, bounds.left + s * 0.45f, bounds.bottom - s * 0.95f)
+        }
+        canvas.drawPath(path, p)
+    }
+
+    fun formatClockParts(cal: Calendar, use24h: Boolean, arabicDigits: Boolean): Triple<String, String, String> {
+        val h24 = cal.get(Calendar.HOUR_OF_DAY)
+        val m = cal.get(Calendar.MINUTE)
+        val h = if (use24h) h24 else {
+            val v = h24 % 12
+            if (v == 0) 12 else v
+        }
+        val hh = PrayerEngine.toArabicDigits(String.format("%02d", h), arabicDigits)
+        val mm = PrayerEngine.toArabicDigits(String.format("%02d", m), arabicDigits)
+        val amPm = if (h24 >= 12) "PM" else "AM"
+        return Triple(hh, mm, amPm)
+    }
+}

@@ -1,0 +1,417 @@
+package com.abuhaiba.widgets.ui.screens
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddToHomeScreen
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
+import com.abuhaiba.widgets.data.AppGlobalSettings
+import com.abuhaiba.widgets.data.DayCalligraphyStyle
+import com.abuhaiba.widgets.data.GlassStyle
+import com.abuhaiba.widgets.data.WidgetInstanceConfig
+import com.abuhaiba.widgets.data.WidgetSlotSize
+import com.abuhaiba.widgets.data.WidgetTemplateId
+import com.abuhaiba.widgets.renderer.WidgetRenderer
+import com.abuhaiba.widgets.widget.Slot2x2WidgetProvider
+import com.abuhaiba.widgets.widget.Slot4x1WidgetProvider
+import com.abuhaiba.widgets.widget.Slot4x2WidgetProvider
+import com.abuhaiba.widgets.widget.Slot4x3WidgetProvider
+import kotlin.math.roundToInt
+
+private val swatchColors = listOf(
+    0xFF0D9488L, // Teal
+    0xFF0284C7L, // Sky Blue
+    0xFF10B981L, // Emerald
+    0xFFF59E0BL, // Amber
+    0xFFF87171L, // Coral
+    0xFFEF4444L, // Red
+    0xFF6366F1L, // Indigo
+    0xFF131524L, // Deep Night
+    0xFF0F172AL, // Slate
+    0xFFFFFFFFL  // White
+)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WidgetEditorScreen(
+    initialConfig: WidgetInstanceConfig,
+    settings: AppGlobalSettings,
+    isConfiguringExistingSlot: Boolean,
+    onBack: () -> Unit,
+    onSaveTemplate: (WidgetInstanceConfig) -> Unit,
+    onApplyToExistingSlot: ((WidgetInstanceConfig) -> Unit)? = null
+) {
+    val context = LocalContext.current
+    var cfg by remember(initialConfig) { mutableStateOf(initialConfig) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            cfg = cfg.copy(customPhotoUri = uri.toString())
+        }
+    }
+
+    val previewW = cfg.templateId.recommendedSlot.defaultW
+    val previewH = cfg.templateId.recommendedSlot.defaultH
+    val previewBmp: Bitmap = remember(cfg, settings) {
+        WidgetRenderer.renderBitmap(context, cfg, settings, previewW, previewH)
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        // Top Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                }
+                Column {
+                    Text(cfg.templateId.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(cfg.templateId.recommendedSlot.labelAr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Button(
+                onClick = {
+                    if (isConfiguringExistingSlot && onApplyToExistingSlot != null) {
+                        onApplyToExistingSlot(cfg)
+                    } else {
+                        onSaveTemplate(cfg)
+                        requestPinWidget(context, cfg.templateId.recommendedSlot)
+                    }
+                },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    if (isConfiguringExistingSlot) Icons.Rounded.Check else Icons.Rounded.AddToHomeScreen,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(if (isConfiguringExistingSlot) "حفظ وتطبيق" else "إضافة للشاشة")
+            }
+        }
+
+        // Live Preview Backdrop (shows glass transparency + gradient clearly!)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(WallpaperCatalog.brushFor(settings.previewWallpaperId))
+                .padding(18.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (!settings.customPreviewWallpaperPath.isNullOrBlank()) {
+                AsyncImage(
+                    model = Uri.parse(settings.customPreviewWallpaperPath),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            val aspect = previewW.toFloat() / previewH.toFloat()
+            Image(
+                bitmap = previewBmp.asImageBitmap(),
+                contentDescription = cfg.templateId.titleAr,
+                modifier = Modifier
+                    .fillMaxWidth(if (aspect < 1.2f) 0.65f else 1f)
+                    .aspectRatio(aspect),
+                contentScale = ContentScale.Fit
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // 1. Glass & Gradient Transparency Controls
+            item {
+                EditorSection("الخلفية الزجاجية وتدرج الشفافية") {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GlassStyle.entries.forEach { gs ->
+                            FilterChip(
+                                selected = cfg.glassStyle == gs,
+                                onClick = { cfg = cfg.copy(glassStyle = gs) },
+                                label = { Text(gs.labelAr) }
+                            )
+                        }
+                    }
+                    Text("الشفافية العامة: ${cfg.glassOpacityPercent}%", style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = cfg.glassOpacityPercent.toFloat(),
+                        onValueChange = { cfg = cfg.copy(glassOpacityPercent = it.roundToInt()) },
+                        valueRange = 10f..100f
+                    )
+                    if (cfg.glassStyle == GlassStyle.GLASS_GRADIENT) {
+                        Text("قوة تدرج الشفافية: ${cfg.glassGradientStrength}%", style = MaterialTheme.typography.labelLarge)
+                        Slider(
+                            value = cfg.glassGradientStrength.toFloat(),
+                            onValueChange = { cfg = cfg.copy(glassGradientStrength = it.roundToInt()) },
+                            valueRange = 0f..100f
+                        )
+                    }
+                }
+            }
+
+            // 2. Day Calligraphy Styles + Kashida Length
+            item {
+                EditorSection("شكل كتابة الأيام والكشيدة") {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        DayCalligraphyStyle.entries.forEach { st ->
+                            FilterChip(
+                                selected = cfg.dayStyle == st,
+                                onClick = { cfg = cfg.copy(dayStyle = st) },
+                                label = { Text(st.labelAr) }
+                            )
+                        }
+                    }
+                    if (cfg.dayStyle != DayCalligraphyStyle.ENGLISH_BADGE) {
+                        Text("طول الكشيدة في أسماء الأيام: ${cfg.kashidaLength}", style = MaterialTheme.typography.labelLarge)
+                        Slider(
+                            value = cfg.kashidaLength.toFloat(),
+                            onValueChange = { cfg = cfg.copy(kashidaLength = it.roundToInt()) },
+                            valueRange = 0f..14f,
+                            steps = 13
+                        )
+                    }
+                }
+            }
+
+            // 3. Colors & Dynamic Wallpaper Colors
+            item {
+                EditorSection("الألوان") {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("ألوان الخلفية الديناميكية (Material You)", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                            Text("يستمد الألوان من خلفية جهازك (أندرويد 12+)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = cfg.dynamicWallpaperColors,
+                            onCheckedChange = { cfg = cfg.copy(dynamicWallpaperColors = it) }
+                        )
+                    }
+
+                    if (!cfg.dynamicWallpaperColors) {
+                        SwatchRow("لون الخلفية الأساسي", cfg.bgColorHex) { cfg = cfg.copy(bgColorHex = it) }
+                        SwatchRow("لون الخلفية الثانوي", cfg.bgSecondaryHex) { cfg = cfg.copy(bgSecondaryHex = it) }
+                        SwatchRow("لون النص", cfg.textColorHex) { cfg = cfg.copy(textColorHex = it) }
+                        SwatchRow("لون الساعة", cfg.clockColorHex) { cfg = cfg.copy(clockColorHex = it) }
+                        SwatchRow("لون الصلاة / التمييز", cfg.accentColorHex) { cfg = cfg.copy(accentColorHex = it) }
+                    }
+                }
+            }
+
+            // 4. Scale, Corner Radius & Advanced Options
+            item {
+                EditorSection("الحجم والحواف والخيارات") {
+                    Text("حجم الويدجت داخل المربع: ${cfg.scalePercent}%", style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = cfg.scalePercent.toFloat(),
+                        onValueChange = { cfg = cfg.copy(scalePercent = it.roundToInt()) },
+                        valueRange = 65f..100f
+                    )
+                    Text("استدارة الحواف: ${cfg.cornerRadiusDp} dp", style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = cfg.cornerRadiusDp.toFloat(),
+                        onValueChange = { cfg = cfg.copy(cornerRadiusDp = it.roundToInt()) },
+                        valueRange = 0f..48f
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("نظام 24 ساعة", style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = cfg.use24Hour, onCheckedChange = { cfg = cfg.copy(use24Hour = it) })
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("أرقام عربية (٠١٢٣)", style = MaterialTheme.typography.bodyMedium)
+                        Switch(checked = cfg.arabicNumerals, onCheckedChange = { cfg = cfg.copy(arabicNumerals = it) })
+                    }
+                    if (cfg.templateId == WidgetTemplateId.PHOTO_FRAME) {
+                        OutlinedButton(
+                            onClick = { photoPicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("اختيار صورة لإطار الويدجت")
+                        }
+                    }
+                }
+            }
+
+            item { Spacer(modifier = Modifier.height(24.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun EditorSection(title: String, content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SwatchRow(label: String, selectedHex: Long, onSelect: (Long) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            swatchColors.forEach { hex ->
+                val isSelected = selectedHex == hex
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(Color(hex))
+                        .border(
+                            width = if (isSelected) 3.dp else 1.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray.copy(alpha = 0.4f),
+                            shape = CircleShape
+                        )
+                        .clickable { onSelect(hex) }
+                )
+            }
+        }
+    }
+}
+
+private fun requestPinWidget(context: android.content.Context, slot: WidgetSlotSize) {
+    val manager = AppWidgetManager.getInstance(context)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager.isRequestPinAppWidgetSupported) {
+        val providerCls = when (slot) {
+            WidgetSlotSize.SIZE_2X2 -> Slot2x2WidgetProvider::class.java
+            WidgetSlotSize.SIZE_4X1 -> Slot4x1WidgetProvider::class.java
+            WidgetSlotSize.SIZE_4X2 -> Slot4x2WidgetProvider::class.java
+            WidgetSlotSize.SIZE_4X3 -> Slot4x3WidgetProvider::class.java
+        }
+        val callback = PendingIntent.getBroadcast(
+            context,
+            slot.ordinal + 500,
+            Intent(context, com.abuhaiba.widgets.widget.WidgetActionReceiver::class.java).apply {
+                action = com.abuhaiba.widgets.widget.WidgetActionReceiver.ACTION_REFRESH_ALL
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val ok = manager.requestPinAppWidget(ComponentName(context, providerCls), null, callback)
+        if (!ok) {
+            Toast.makeText(
+                context,
+                "تم حفظ التصميم! أضف ويدجت (${slot.labelAr}) من الشاشة الرئيسية",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    } else {
+        Toast.makeText(
+            context,
+            "تم حفظ التصميم! أضف ويدجت (${slot.labelAr}) من الشاشة الرئيسية",
+            Toast.LENGTH_LONG
+        ).show()
+    }
+}

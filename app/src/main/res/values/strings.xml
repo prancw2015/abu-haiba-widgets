@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Abu Haiba Widgets</string>
+    <string name="widget_2x2_label">أبو هيبة — مربع (2×2)</string>
+    <string name="widget_4x1_label">أبو هيبة — شريط (4×1)</string>
+    <string name="widget_4x2_label">أبو هيبة — مستطيل (4×2)</string>
+    <string name="widget_4x3_label">أبو هيبة — كبير (4×3)</string>
+</resources>
