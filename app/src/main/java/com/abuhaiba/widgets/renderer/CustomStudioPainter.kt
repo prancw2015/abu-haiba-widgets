@@ -155,7 +155,7 @@ object CustomStudioPainter {
                 val t = PrayerEngine.toArabicDigits(if (cfg.use24Hour) p.time24 else p.time12, cfg.arabicNumerals)
                 "${p.nameAr} $t"
             }
-            CustomLayerType.WEATHER -> PrayerEngine.toArabicDigits("${weather.tempC}° • ${weather.conditionAr}", cfg.arabicNumerals)
+            CustomLayerType.WEATHER -> PrayerEngine.toArabicDigits("${weather.tempC}° • ${weather.summaryAr}", cfg.arabicNumerals)
             CustomLayerType.BATTERY -> PrayerEngine.toArabicDigits("البطارية ${stats.batteryPercent}%", cfg.arabicNumerals)
             CustomLayerType.STORAGE -> PrayerEngine.toArabicDigits("التخزين ${stats.storageUsedPercent}%", cfg.arabicNumerals)
             CustomLayerType.RAM -> PrayerEngine.toArabicDigits("RAM ${stats.ramUsedPercent}%", cfg.arabicNumerals)

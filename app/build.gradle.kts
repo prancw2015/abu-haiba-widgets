@@ -21,8 +21,8 @@ android {
         applicationId = "com.abuhaiba.widgets"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "2.2.0"
+        versionCode = 8
+        versionName = "2.3.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -97,6 +97,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.coil.compose)
     implementation(libs.gson)
+    implementation(libs.mlkit.segmentation.selfie)
 
     debugImplementation(libs.androidx.ui.tooling)
 }
