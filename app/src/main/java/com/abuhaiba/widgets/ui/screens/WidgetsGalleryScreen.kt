@@ -104,33 +104,37 @@ fun WidgetsGalleryScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
     ) {
-        // Header
-        Row(
+        // Centered Header matching glassmorphic gallery aesthetic
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Column {
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    text = "\u200EAbu Haiba Widgets",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
+                    text = "\u200EAbu Haiba",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color.White
                 )
                 Text(
-                    text = "${settings.cityNameAr} • ${WidgetTemplateId.entries.size} ويدجت تفاعلي وزجاجي",
+                    text = "${settings.cityNameAr} • ${WidgetTemplateId.entries.size} ويدجت",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = Color(0xFFB4AECB)
                 )
             }
             IconButton(
                 onClick = onToggleTheme,
                 modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surface)
+                    .background(Color.White.copy(alpha = 0.09f))
             ) {
                 Icon(
                     imageVector = when (settings.themeMode) {
@@ -140,12 +144,12 @@ fun WidgetsGalleryScreen(
                         ThemeMode.SYSTEM -> Icons.Rounded.AutoAwesome
                     },
                     contentDescription = "تبديل المظهر",
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = Color.White
                 )
             }
         }
 
-        // Category filter strip
+        // Sleek frosted glass category pill strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -156,24 +160,41 @@ fun WidgetsGalleryScreen(
             FilterChip(
                 selected = favoritesOnly,
                 onClick = { favoritesOnly = !favoritesOnly },
+                shape = RoundedCornerShape(24.dp),
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    containerColor = Color.White.copy(alpha = 0.08f),
+                    labelColor = Color(0xFFE2E0EC),
+                    selectedContainerColor = Color(0xFF7C3AED),
+                    selectedLabelColor = Color.White
+                ),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = if (favoritesOnly) 0.35f else 0.14f)),
                 leadingIcon = {
                     Icon(
                         if (favoritesOnly) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
-                        tint = if (favoritesOnly) Color(0xFFEF4444) else MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = if (favoritesOnly) Color.White else Color(0xFFE2E0EC)
                     )
                 },
-                label = { Text("المفضلة") }
+                label = { Text("المفضلة", fontWeight = FontWeight.SemiBold) }
             )
             WidgetCategory.entries.forEach { cat ->
+                val isSel = selectedCategory == cat && !favoritesOnly
                 FilterChip(
-                    selected = selectedCategory == cat && !favoritesOnly,
+                    selected = isSel,
                     onClick = {
                         favoritesOnly = false
                         selectedCategory = cat
                     },
-                    label = { Text(cat.labelAr) }
+                    shape = RoundedCornerShape(24.dp),
+                    colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                        containerColor = Color.White.copy(alpha = 0.08f),
+                        labelColor = Color(0xFFE2E0EC),
+                        selectedContainerColor = Color(0xFF7C3AED),
+                        selectedLabelColor = Color.White
+                    ),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = if (isSel) 0.35f else 0.14f)),
+                    label = { Text(cat.labelAr, fontWeight = FontWeight.SemiBold) }
                 )
             }
         }
@@ -244,14 +265,13 @@ private fun WidgetGalleryCard(
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(22.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            shape = RoundedCornerShape(24.dp),
+            color = Color(0xFF141221).copy(alpha = 0.90f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.12f))
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(WallpaperCatalog.brushFor(settings.previewWallpaperId))
                     .padding(10.dp)
             ) {
                 Image(
@@ -273,17 +293,18 @@ private fun WidgetGalleryCard(
                     Icon(
                         imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                         contentDescription = "مفضلة",
-                        tint = if (isFavorite) Color(0xFFEF4444) else Color.White,
+                        tint = if (isFavorite) Color(0xFFEF4444) else Color.White.copy(alpha = 0.9f),
                         modifier = Modifier.size(16.dp)
                     )
                 }
             }
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = templateId.titleAr,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFFE6E4F0),
             textAlign = TextAlign.Center
         )
     }
