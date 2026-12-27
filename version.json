@@ -1,16 +1,16 @@
 {
-  "versionName": "2.1.0",
-  "versionCode": 6,
-  "releaseTitle": "Abu Haiba Widgets v2.1.0",
-  "releaseNotes": "- fix: add missing DayCalligraphyStyle entries and groupAr property (#13)",
-  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v2.1.0",
+  "versionName": "2.3.0",
+  "versionCode": 8,
+  "releaseTitle": "Abu Haiba Widgets v2.3.0",
+  "releaseNotes": "- fix: specify SegmentationMask? type for suspendCancellableCoroutine (#16)",
+  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v2.3.0",
   "assets": [
     {
       "name": "app-release.apk",
-      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.1.0/app-release.apk",
-      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.1.0/app-release.apk",
-      "size": 18773030,
-      "sha256": "bdb62dc16d5de9701137e175e019e56cb7d400533882f4df79f4218ded8803f9"
+      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.3.0/app-release.apk",
+      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.3.0/app-release.apk",
+      "size": 98045100,
+      "sha256": "ea1cc2c1c19d772278b836c07cb4ef97b0d98f31b056fdca28f941e14401035d"
     }
   ]
 }
