@@ -23,12 +23,31 @@ enum class GlassStyle(val labelAr: String) {
     GLASS_GRADIENT("زجاجي متدرج الشفافية")
 }
 
-enum class DayCalligraphyStyle(val labelAr: String) {
-    RUQAA("خط رقعة / مخطوط"),
-    AMIRI_KASHIDA("نسخ كلاسيكي + كشيدة"),
-    REEM_KUFI("كوفي هندسي"),
-    MODERN_PLEX("حديث عريض"),
-    ENGLISH_BADGE("إنجليزي أنيق")
+enum class DayCalligraphyStyle(val labelAr: String, val groupAr: String = "مخطوط") {
+    RUQAA("رقعة تقليدي", "مخطوط"),
+    RUQAA_INK("رقعة بالحبر", "مخطوط"),
+    AMIRI_KASHIDA("نسخ أميري", "كلاسيكي"),
+    SCHEHERAZADE("نسخ شهرزاد", "كلاسيكي"),
+    GULZAR("نستعليق جلزار", "مخطوط"),
+    RAKKAS("رقّاص فني", "عريض"),
+    LALEZAR("لاليزار بارز", "عريض"),
+    KATIBEH("كتيبة انسيابي", "مخطوط"),
+    VIBES("فايبز مزخرف", "مخطوط"),
+    ALKALAMI("القلم التقليدي", "كلاسيكي"),
+    LATEEF("لطيف هادئ", "كلاسيكي"),
+    HARMATTAN("هرمتان ناعم", "كلاسيكي"),
+    REEM_KUFI("كوفي هندسي", "كوفي"),
+    REEM_KUFI_FUN("كوفي عصري", "كوفي"),
+    QAHIRI("قاهري هندسي", "كوفي"),
+    JOMHURIA("جمهورية طولي", "عريض"),
+    EL_MESSIRI("المسيري أنيق", "حديث"),
+    CAIRO("كايرو حديث", "حديث"),
+    TAJAWAL("تجوّل ناعم", "حديث"),
+    CHANGA("شانجا عريض", "حديث"),
+    MARHEY("مرحي يدوي", "مرح"),
+    LEMONADA("ليمونادة مرح", "مرح"),
+    MODERN_PLEX("حديث عريض", "حديث"),
+    ENGLISH_BADGE("إنجليزي أنيق", "إنجليزي")
 }
 
 enum class ThemeMode(val labelAr: String) {
