@@ -94,7 +94,8 @@ object WidgetDrawHelper {
 
     fun applyFontShadow(paint: Paint, cfg: WidgetInstanceConfig, radius: Float = 8f) {
         if (cfg.fontShadowEnabled) {
-            paint.setShadowLayer(radius, 0f, 3f, Color.argb(145, 0, 0, 0))
+            val r = if (cfg.shadowRadius > 0f) cfg.shadowRadius else radius
+            paint.setShadowLayer(r, cfg.shadowOffsetX, cfg.shadowOffsetY, cfg.shadowColorHex.toInt())
         } else {
             paint.clearShadowLayer()
         }
@@ -132,6 +133,43 @@ object WidgetDrawHelper {
             val scaled = (originalSize * (maxWidth / measured)).coerceAtLeast(minTextSize)
             paint.textSize = scaled
         }
+        canvas.drawText(text, x, y, paint)
+        paint.textSize = originalSize
+    }
+
+    /**
+     * Draws text with optional outer stroke (outline), preserving fill color, shadow, and auto-fit width.
+     */
+    fun drawTextWithStroke(
+        canvas: Canvas,
+        text: String,
+        x: Float,
+        y: Float,
+        maxWidth: Float,
+        paint: Paint,
+        strokeEnabled: Boolean,
+        strokeWidth: Float,
+        strokeColor: Int,
+        minTextSize: Float = 14f
+    ) {
+        if (!strokeEnabled || strokeWidth <= 0.1f) {
+            drawTextAutoFit(canvas, text, x, y, maxWidth, paint, minTextSize)
+            return
+        }
+        val originalSize = paint.textSize
+        val measured = paint.measureText(text)
+        if (measured > maxWidth && measured > 0f) {
+            paint.textSize = (originalSize * (maxWidth / measured)).coerceAtLeast(minTextSize)
+        }
+        val strokePaint = Paint(paint).apply {
+            style = Paint.Style.STROKE
+            this.strokeWidth = strokeWidth * 2f
+            strokeJoin = Paint.Join.ROUND
+            strokeCap = Paint.Cap.ROUND
+            color = strokeColor
+        }
+        canvas.drawText(text, x, y, strokePaint)
+        paint.clearShadowLayer()
         canvas.drawText(text, x, y, paint)
         paint.textSize = originalSize
     }

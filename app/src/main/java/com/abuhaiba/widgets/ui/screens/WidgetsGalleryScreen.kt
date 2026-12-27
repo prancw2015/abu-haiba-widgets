@@ -183,6 +183,17 @@ fun WidgetsGalleryScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilterChip(
+                selected = true,
+                onClick = { onSelectTemplate(WidgetTemplateId.CUSTOM_STUDIO) },
+                shape = RoundedCornerShape(24.dp),
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = Color(0xFF9333EA),
+                    selectedLabelColor = Color.White
+                ),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.40f)),
+                label = { Text("+ ستوديو حر", fontWeight = FontWeight.Bold) }
+            )
+            FilterChip(
                 selected = favoritesOnly,
                 onClick = { favoritesOnly = !favoritesOnly },
                 shape = RoundedCornerShape(24.dp),

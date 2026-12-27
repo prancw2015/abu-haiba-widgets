@@ -122,8 +122,44 @@ enum class WidgetTemplateId(
 
     PHOTO_FRAME("W22", "إطار الصور المخصص", "اعرض صورتك المفضلة بحواف دائرية وتأثير زجاجي", WidgetCategory.MEDIA_PHOTO, WidgetSlotSize.SIZE_2X2),
     MEDIA_NOW_PLAYING("W23", "مشغّل الميديا الحي", "اسم المقطع الحالي وأزرار التحكم", WidgetCategory.MEDIA_PHOTO, WidgetSlotSize.SIZE_4X1),
-    FAMILY_LAUNCHER("W24", "اختصارات عائلة أبو هيبة", "وصول سريع إلى Saver وPlayer وSender", WidgetCategory.DEVICE, WidgetSlotSize.SIZE_4X1)
+    FAMILY_LAUNCHER("W24", "اختصارات عائلة أبو هيبة", "وصول سريع إلى Saver وPlayer وSender", WidgetCategory.DEVICE, WidgetSlotSize.SIZE_4X1),
+    CUSTOM_STUDIO("W25", "ستوديو مخصص", "صمّم ويدجت من الصفر بالطبقات الحرة", WidgetCategory.CLOCK, WidgetSlotSize.SIZE_4X2)
 }
+
+enum class CustomLayerType(val labelAr: String) {
+    DAY("اسم اليوم"),
+    DATE_GREG("التاريخ الميلادي"),
+    DATE_HIJRI("التاريخ الهجري"),
+    CLOCK_DIGITAL("ساعة رقمية"),
+    CLOCK_ANALOG("ساعة عقارب"),
+    NEXT_PRAYER("الصلاة القادمة"),
+    WEATHER("الطقس"),
+    BATTERY("البطارية"),
+    STORAGE("التخزين"),
+    RAM("الذاكرة RAM"),
+    CUSTOM_TEXT("نص حر")
+}
+
+data class CustomLayer(
+    val id: String,
+    val type: CustomLayerType,
+    val text: String = "نص مخصص",
+    val x: Float = 0.5f,                    // 0..1 normalized center X
+    val y: Float = 0.5f,                    // 0..1 normalized center Y
+    val scale: Float = 1.0f,                // 0.4..2.5
+    val fontStyle: DayCalligraphyStyle = DayCalligraphyStyle.RUQAA,
+    val colorHex: Long = 0xFFFFFFFF,
+    val strokeEnabled: Boolean = false,
+    val strokeWidth: Float = 2f,            // 0.5..12f
+    val strokeColorHex: Long = 0xFF000000,
+    val shadowRadius: Float = 6f,           // 0..28f
+    val shadowOffsetX: Float = 0f,          // -20..20f
+    val shadowOffsetY: Float = 3f,          // -20..20f
+    val kashidaLength: Int = 0,             // 0..24
+    val showTashkeel: Boolean = false,
+    val rotationDeg: Float = 0f,            // 0 = horizontal, 90/-90 = vertical, or free angle
+    val visible: Boolean = true
+)
 
 data class WidgetInstanceConfig(
     val templateId: WidgetTemplateId = WidgetTemplateId.PRAYER_ARC_CRESCENT,
@@ -143,6 +179,13 @@ data class WidgetInstanceConfig(
     val dayFontScale: Int = 100,            // 60..160 percent
     val useCustomFontForClock: Boolean = false,
     val fontShadowEnabled: Boolean = true,
+    val shadowRadius: Float = 8f,           // 0..28f
+    val shadowOffsetX: Float = 0f,          // -20..20f
+    val shadowOffsetY: Float = 3f,          // -20..20f
+    val shadowColorHex: Long = 0xAA000000,
+    val fontStrokeEnabled: Boolean = false,
+    val fontStrokeWidth: Float = 2f,        // 0.5..12f
+    val fontStrokeColorHex: Long = 0xFF000000,
     val dayOffsetX: Float = 0f,             // -0.45..0.45 fraction of card width
     val dayOffsetY: Float = 0f,             // -0.45..0.45 fraction of card height
     val clockOffsetX: Float = 0f,
@@ -150,6 +193,7 @@ data class WidgetInstanceConfig(
     val dateOffsetX: Float = 0f,
     val dateOffsetY: Float = 0f,
     val dayInFrontOfClock: Boolean = true,  // Z-order toggle: Day in front of Clock vs behind
+    val customLayers: List<CustomLayer> = emptyList(),
     val dynamicWallpaperColors: Boolean = false,
     val use24Hour: Boolean = false,
     val arabicNumerals: Boolean = false,

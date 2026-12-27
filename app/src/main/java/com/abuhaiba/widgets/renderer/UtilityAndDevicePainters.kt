@@ -120,6 +120,8 @@ object WidgetRenderer {
             WidgetTemplateId.FAMILY_LAUNCHER ->
                 paintFamilyLauncher(context, canvas, bounds, pal)
             WidgetTemplateId.PHOTO_FRAME -> Unit
+            WidgetTemplateId.CUSTOM_STUDIO ->
+                CustomStudioPainter.paint(context, canvas, bounds, cfg, prayer, weather, stats, cal)
         }
         return bmp
     }
