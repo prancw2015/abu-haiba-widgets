@@ -1,16 +1,16 @@
 {
-  "versionName": "2.0.0",
-  "versionCode": 5,
-  "releaseTitle": "Abu Haiba Widgets v2.0.0",
-  "releaseNotes": "- feat: full glassmorphic plum/violet UI redesign, dark gallery tiles, frosted dock & unified editor sheet (v2.0.0) (#11)",
-  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v2.0.0",
+  "versionName": "2.1.0",
+  "versionCode": 6,
+  "releaseTitle": "Abu Haiba Widgets v2.1.0",
+  "releaseNotes": "- fix: add missing DayCalligraphyStyle entries and groupAr property (#13)",
+  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v2.1.0",
   "assets": [
     {
       "name": "app-release.apk",
-      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.0.0/app-release.apk",
-      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.0.0/app-release.apk",
-      "size": 13205250,
-      "sha256": "f615ef94f0bd385fa7bef51460b64d0659e0115c9692be625c56ac1fb791768e"
+      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.1.0/app-release.apk",
+      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.1.0/app-release.apk",
+      "size": 18773030,
+      "sha256": "bdb62dc16d5de9701137e175e019e56cb7d400533882f4df79f4218ded8803f9"
     }
   ]
 }
