@@ -79,7 +79,7 @@ object DepthWallpaperEngine {
         val segmenter = Segmentation.getClient(options)
         val inputImage = InputImage.fromBitmap(source, 0)
 
-        val mask = suspendCancellableCoroutine { cont ->
+        val mask = suspendCancellableCoroutine<com.google.mlkit.vision.segmentation.SegmentationMask?> { cont ->
             segmenter.process(inputImage)
                 .addOnSuccessListener { result ->
                     if (cont.isActive) cont.resume(result)
