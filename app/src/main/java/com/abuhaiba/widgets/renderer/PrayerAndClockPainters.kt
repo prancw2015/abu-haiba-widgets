@@ -116,51 +116,72 @@ object PrayerAndClockPainters {
         val h = b.height()
         val (hh, mm, _) = WidgetDrawHelper.formatClockParts(cal, cfg.use24Hour, cfg.arabicNumerals)
 
-        // Top: Ramadan countdown
+        val dayScale = WidgetDrawHelper.dayScaleFactor(cfg)
+        val dxDay = cfg.dayOffsetX * w
+        val dyDay = cfg.dayOffsetY * h
+        val dxClock = cfg.clockOffsetX * w
+        val dyClock = cfg.clockOffsetY * h
+        val dxDate = cfg.dateOffsetX * w
+        val dyDate = cfg.dateOffsetY * h
+
+        // Top: Ramadan countdown (moves with Date layer)
         val topPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = WidgetFonts.plexBold(ctx)
             textSize = h * 0.085f
             textAlign = Paint.Align.CENTER
             color = WidgetDrawHelper.withAlpha(pal.text, 0.90f)
         }
+        WidgetDrawHelper.applyFontShadow(topPaint, cfg, 6f)
         val ramadanText = if (prayer.daysToRamadan == 0) {
             "رمضان مبارك — ${prayer.hijriDay} رمضان"
         } else {
             PrayerEngine.toArabicDigits("باقي على رمضان ${prayer.daysToRamadan} يوماً", cfg.arabicNumerals)
         }
-        canvas.drawText(ramadanText, b.centerX(), b.top + h * 0.16f, topPaint)
+        canvas.drawText(ramadanText, b.centerX() + dxDate, b.top + h * 0.16f + dyDate, topPaint)
 
-        // Depth big faded clock behind calligraphic day name
-        val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = WidgetFonts.plexBold(ctx)
-            textSize = h * 0.34f
-            textAlign = Paint.Align.CENTER
-            shader = LinearGradient(
-                0f, b.top + h * 0.16f, 0f, b.top + h * 0.56f,
-                WidgetDrawHelper.withAlpha(pal.clock, 0.95f),
-                WidgetDrawHelper.withAlpha(pal.clock, 0.12f),
-                Shader.TileMode.CLAMP
+        val drawClockLayer = {
+            val clockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = if (cfg.useCustomFontForClock) WidgetDrawHelper.resolveDayTypeface(ctx, cfg.dayStyle) else WidgetFonts.plexBold(ctx)
+                textSize = h * 0.34f
+                textAlign = Paint.Align.CENTER
+                shader = LinearGradient(
+                    0f, b.top + h * 0.16f + dyClock, 0f, b.top + h * 0.56f + dyClock,
+                    WidgetDrawHelper.withAlpha(pal.clock, 0.95f),
+                    WidgetDrawHelper.withAlpha(pal.clock, 0.22f),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            WidgetDrawHelper.applyFontShadow(clockPaint, cfg, 8f)
+            canvas.drawText("$hh:$mm", b.centerX() + dxClock, b.top + h * 0.48f + dyClock, clockPaint)
+        }
+
+        val drawDayLayer = {
+            val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                typeface = WidgetDrawHelper.resolveDayTypeface(ctx, cfg.dayStyle)
+                textSize = h * 0.25f * dayScale
+                textAlign = Paint.Align.CENTER
+                color = pal.text
+            }
+            WidgetDrawHelper.applyFontShadow(dayPaint, cfg, 10f)
+            WidgetDrawHelper.drawTextAutoFit(
+                canvas,
+                WidgetDrawHelper.formatDayTitle(cal, cfg),
+                b.centerX() + dxDay,
+                b.top + h * 0.57f + dyDay,
+                w * 0.90f,
+                dayPaint,
+                h * 0.11f
             )
         }
-        canvas.drawText("$hh:$mm", b.centerX(), b.top + h * 0.48f, clockPaint)
 
-        // Foreground Calligraphic Day Name overlapping clock (auto-fitted for long Kashida)
-        val dayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = WidgetDrawHelper.resolveDayTypeface(ctx, cfg.dayStyle)
-            textSize = h * 0.25f
-            textAlign = Paint.Align.CENTER
-            color = pal.text
-            setShadowLayer(10f, 0f, 4f, Color.argb(140, 0, 0, 0))
+        // Respect user-selected Z-order (Day in front of Clock OR Clock in front of Day)
+        if (cfg.dayInFrontOfClock) {
+            drawClockLayer()
+            drawDayLayer()
+        } else {
+            drawDayLayer()
+            drawClockLayer()
         }
-        WidgetDrawHelper.drawTextAutoFit(
-            canvas,
-            WidgetDrawHelper.formatDayTitle(cal, cfg),
-            b.centerX(),
-            b.top + h * 0.57f,
-            w * 0.88f,
-            dayPaint,
-            h * 0.12f
-        )
 
         // 2x3 Prayer dot grid at bottom
         val pPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -199,6 +220,11 @@ object PrayerAndClockPainters {
     ) {
         val w = b.width()
         val h = b.height()
+        val dayScale = WidgetDrawHelper.dayScaleFactor(cfg)
+        val dxDay = cfg.dayOffsetX * w
+        val dyDay = cfg.dayOffsetY * h
+        val dxDate = cfg.dateOffsetX * w
+        val dyDate = cfg.dateOffsetY * h
         WidgetDrawHelper.drawCornerFlourish(canvas, b, pal.text)
 
         val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -206,13 +232,14 @@ object PrayerAndClockPainters {
             textSize = h * 0.082f
             textAlign = Paint.Align.CENTER
         }
+        WidgetDrawHelper.applyFontShadow(headPaint, cfg, 5f)
 
         if (isMonthMode) {
             headPaint.color = WidgetDrawHelper.withAlpha(pal.text, 0.55f)
             headPaint.textSize = h * 0.12f
             canvas.drawText(
                 PrayerEngine.toArabicDigits("${prayer.hijriDay}", cfg.arabicNumerals),
-                b.centerX(), b.top + h * 0.19f, headPaint
+                b.centerX() + dxDate, b.top + h * 0.19f + dyDate, headPaint
             )
         } else {
             // Roofa 5 style: country highlighted in accent color next to the date
@@ -225,12 +252,12 @@ object PrayerAndClockPainters {
             val cWidth = headPaint.measureText(countryStr)
             val dWidth = headPaint.measureText(dateStr)
             val totalW = cWidth + gap + dWidth
-            val startX = b.centerX() - totalW / 2f
+            val startX = b.centerX() - totalW / 2f + dxDate
             headPaint.textAlign = Paint.Align.LEFT
             headPaint.color = pal.text
-            canvas.drawText(dateStr, startX, b.top + h * 0.18f, headPaint)
+            canvas.drawText(dateStr, startX, b.top + h * 0.18f + dyDate, headPaint)
             headPaint.color = pal.accent
-            canvas.drawText(countryStr, startX + dWidth + gap, b.top + h * 0.18f, headPaint)
+            canvas.drawText(countryStr, startX + dWidth + gap, b.top + h * 0.18f + dyDate, headPaint)
         }
 
         // Giant Kashida-stretched Day or Hijri Month (auto-fitted cleanly to card width)
@@ -241,16 +268,17 @@ object PrayerAndClockPainters {
         }
         val mainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = WidgetDrawHelper.resolveDayTypeface(ctx, cfg.dayStyle)
-            textSize = h * 0.24f
+            textSize = h * 0.24f * dayScale
             textAlign = Paint.Align.CENTER
             color = pal.text
         }
+        WidgetDrawHelper.applyFontShadow(mainPaint, cfg, 9f)
         WidgetDrawHelper.drawTextAutoFit(
             canvas,
             mainWord,
-            b.centerX(),
-            b.top + h * 0.44f,
-            w * 0.88f,
+            b.centerX() + dxDay,
+            b.top + h * 0.44f + dyDay,
+            w * 0.90f,
             mainPaint,
             h * 0.11f
         )
@@ -260,7 +288,7 @@ object PrayerAndClockPainters {
         val remStr = PrayerEngine.toArabicDigits(prayer.remainingFormatted, cfg.arabicNumerals)
         val nextTimeStr = PrayerEngine.toArabicDigits(if (cfg.use24Hour) nextP.time24 else nextP.time12, cfg.arabicNumerals)
         val cdPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = WidgetFonts.plexBold(ctx)
+            typeface = if (cfg.useCustomFontForClock) WidgetDrawHelper.resolveDayTypeface(ctx, cfg.dayStyle) else WidgetFonts.plexBold(ctx)
             textSize = h * 0.105f
             color = pal.accent
         }

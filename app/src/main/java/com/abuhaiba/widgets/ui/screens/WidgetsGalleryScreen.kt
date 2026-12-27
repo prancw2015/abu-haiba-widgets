@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -68,6 +69,7 @@ fun WidgetsGalleryScreen(
 ) {
     var selectedCategory by remember { mutableStateOf(WidgetCategory.ALL) }
     var favoritesOnly by remember { mutableStateOf(false) }
+    var showWeatherMap by remember { mutableStateOf(false) }
 
     val filtered = remember(selectedCategory, favoritesOnly, settings.favorites) {
         WidgetTemplateId.entries.filter { id ->
@@ -101,6 +103,15 @@ fun WidgetsGalleryScreen(
         out
     }
 
+    if (showWeatherMap) {
+        com.abuhaiba.widgets.ui.components.WeatherMapDialog(
+            cityNameAr = settings.cityNameAr,
+            latitude = settings.latitude,
+            longitude = settings.longitude,
+            onDismiss = { showWeatherMap = false }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -112,6 +123,20 @@ fun WidgetsGalleryScreen(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
+            IconButton(
+                onClick = { showWeatherMap = true },
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.09f))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Map,
+                    contentDescription = "خريطة الطقس",
+                    tint = Color(0xFF93C5FD)
+                )
+            }
             Column(
                 modifier = Modifier.align(Alignment.Center),
                 horizontalAlignment = Alignment.CenterHorizontally
