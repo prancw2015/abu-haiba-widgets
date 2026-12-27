@@ -115,9 +115,80 @@ fun WidgetEditorScreen(
 ) {
     val context = LocalContext.current
     var cfg by remember(initialConfig) { mutableStateOf(initialConfig) }
+    var savedSnapshot by remember(initialConfig) { mutableStateOf(initialConfig) }
     var activeLayer by remember { mutableIntStateOf(0) } // 0 = Day, 1 = Clock, 2 = Date
+    var selectedStudioLayerId by remember(initialConfig) {
+        mutableStateOf(initialConfig.customLayers.lastOrNull()?.id)
+    }
     var previewSize by remember { mutableStateOf(IntSize(1, 1)) }
     var fontGroupFilter by remember { mutableStateOf("الكل") }
+    var showUnsavedDialog by remember { mutableStateOf(false) }
+    var showResetDialog by remember { mutableStateOf(false) }
+
+    val isStudio = cfg.templateId == WidgetTemplateId.CUSTOM_STUDIO
+    val hasUnsavedChanges = cfg != savedSnapshot
+
+    fun performSave(showToast: Boolean = true) {
+        if (isConfiguringExistingSlot && onApplyToExistingSlot != null) {
+            onApplyToExistingSlot(cfg)
+        } else {
+            onSaveTemplate(cfg)
+        }
+        savedSnapshot = cfg
+        if (showToast) {
+            Toast.makeText(context, "تم حفظ شكل الويدجت بنجاح ✓", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun handleBack() {
+        if (hasUnsavedChanges) showUnsavedDialog = true else onBack()
+    }
+
+    androidx.activity.compose.BackHandler(enabled = hasUnsavedChanges) {
+        showUnsavedDialog = true
+    }
+
+    if (showUnsavedDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showUnsavedDialog = false },
+            title = { Text("حفظ التعديلات؟") },
+            text = { Text("لديك تعديلات غير محفوظة على هذا الويدجت. هل تريد حفظها قبل الخروج؟") },
+            confirmButton = {
+                Button(onClick = {
+                    showUnsavedDialog = false
+                    performSave(showToast = true)
+                    onBack()
+                }) { Text("حفظ والخروج") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    showUnsavedDialog = false
+                    onBack()
+                }) { Text("تجاهل") }
+            }
+        )
+    }
+
+    if (showResetDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("الرجوع للشكل الافتراضي؟") },
+            text = { Text("سيتم إعادة الألوان والخطوط والشفافية ومواقع العناصر إلى الشكل الأصلي لهذا الويدجت.") },
+            confirmButton = {
+                Button(onClick = {
+                    showResetDialog = false
+                    val def = com.abuhaiba.widgets.data.WidgetRepository.defaultConfigFor(cfg.templateId)
+                    cfg = def
+                    selectedStudioLayerId = def.customLayers.lastOrNull()?.id
+                    performSave(showToast = false)
+                    Toast.makeText(context, "تم الرجوع للشكل الافتراضي ✓", Toast.LENGTH_SHORT).show()
+                }) { Text("إعادة ضبط") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { showResetDialog = false }) { Text("إلغاء") }
+            }
+        )
+    }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -144,48 +215,69 @@ fun WidgetEditorScreen(
             .fillMaxSize()
             .background(Color.Transparent)
     ) {
-        // Top Bar
+        // Top Bar: Back | Title | Reset | Save | Add to Home
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                IconButton(
-                    onClick = onBack,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column {
-                    Text(cfg.templateId.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
-                    Text(cfg.templateId.recommendedSlot.labelAr, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB4AECB))
-                }
-            }
-            Button(
-                onClick = {
-                    if (isConfiguringExistingSlot && onApplyToExistingSlot != null) {
-                        onApplyToExistingSlot(cfg)
-                    } else {
-                        onSaveTemplate(cfg)
-                        requestPinWidget(context, cfg.templateId.recommendedSlot)
-                    }
-                },
-                shape = RoundedCornerShape(14.dp)
+            IconButton(
+                onClick = { handleBack() },
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.09f))
             ) {
-                Icon(
-                    if (isConfiguringExistingSlot) Icons.Rounded.Check else Icons.Rounded.AddToHomeScreen,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = cfg.templateId.titleAr,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(if (isConfiguringExistingSlot) "حفظ وتطبيق" else "إضافة للشاشة")
+                Text(
+                    text = if (hasUnsavedChanges) "تعديلات غير محفوظة •" else cfg.templateId.recommendedSlot.labelAr,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (hasUnsavedChanges) Color(0xFFFBBF24) else Color(0xFFB4AECB),
+                    maxLines = 1
+                )
+            }
+            IconButton(
+                onClick = { showResetDialog = true },
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f))
+            ) {
+                Icon(Icons.Rounded.RestartAlt, contentDescription = "الرجوع للافتراضي", tint = Color(0xFFE2E0EC), modifier = Modifier.size(18.dp))
+            }
+            OutlinedButton(
+                onClick = { performSave(showToast = true) },
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("حفظ", fontSize = 12.sp)
+            }
+            if (!isConfiguringExistingSlot) {
+                Button(
+                    onClick = {
+                        performSave(showToast = false)
+                        requestPinWidget(context, cfg.templateId.recommendedSlot)
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Icon(Icons.Rounded.AddToHomeScreen, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("إضافة", fontSize = 12.sp)
+                }
             }
         }
 
@@ -216,26 +308,39 @@ fun WidgetEditorScreen(
                     .fillMaxWidth(if (aspect < 1.2f) 0.65f else 1f)
                     .aspectRatio(aspect)
                     .onSizeChanged { previewSize = it }
-                    .pointerInput(activeLayer, previewSize) {
+                    .pointerInput(isStudio, activeLayer, selectedStudioLayerId, previewSize, cfg.customLayers) {
                         detectDragGestures { change, dragAmount ->
                             change.consume()
                             val pw = previewSize.width.coerceAtLeast(1).toFloat()
                             val ph = previewSize.height.coerceAtLeast(1).toFloat()
                             val dx = dragAmount.x / pw
                             val dy = dragAmount.y / ph
-                            cfg = when (activeLayer) {
-                                0 -> cfg.copy(
-                                    dayOffsetX = (cfg.dayOffsetX + dx).coerceIn(-0.45f, 0.45f),
-                                    dayOffsetY = (cfg.dayOffsetY + dy).coerceIn(-0.45f, 0.45f)
-                                )
-                                1 -> cfg.copy(
-                                    clockOffsetX = (cfg.clockOffsetX + dx).coerceIn(-0.45f, 0.45f),
-                                    clockOffsetY = (cfg.clockOffsetY + dy).coerceIn(-0.45f, 0.45f)
-                                )
-                                else -> cfg.copy(
-                                    dateOffsetX = (cfg.dateOffsetX + dx).coerceIn(-0.45f, 0.45f),
-                                    dateOffsetY = (cfg.dateOffsetY + dy).coerceIn(-0.45f, 0.45f)
-                                )
+                            if (isStudio) {
+                                val targetId = selectedStudioLayerId ?: cfg.customLayers.lastOrNull()?.id ?: return@detectDragGestures
+                                val updated = cfg.customLayers.map { l ->
+                                    if (l.id == targetId) {
+                                        l.copy(
+                                            x = (l.x + dx).coerceIn(0.05f, 0.95f),
+                                            y = (l.y + dy).coerceIn(0.05f, 0.95f)
+                                        )
+                                    } else l
+                                }
+                                cfg = cfg.copy(customLayers = updated)
+                            } else {
+                                cfg = when (activeLayer) {
+                                    0 -> cfg.copy(
+                                        dayOffsetX = (cfg.dayOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                        dayOffsetY = (cfg.dayOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                    )
+                                    1 -> cfg.copy(
+                                        clockOffsetX = (cfg.clockOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                        clockOffsetY = (cfg.clockOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                    )
+                                    else -> cfg.copy(
+                                        dateOffsetX = (cfg.dateOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                        dateOffsetY = (cfg.dateOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                    )
+                                }
                             }
                         }
                     },
@@ -247,7 +352,9 @@ fun WidgetEditorScreen(
                 shape = RoundedCornerShape(16.dp),
                 color = Color.Black.copy(alpha = 0.48f)
             ) {
-                val activeName = when (activeLayer) {
+                val activeName = if (isStudio) {
+                    cfg.customLayers.firstOrNull { it.id == selectedStudioLayerId }?.type?.labelAr ?: "العنصر المحدد"
+                } else when (activeLayer) {
                     0 -> "اليوم"
                     1 -> "الساعة"
                     else -> "التاريخ"
@@ -261,43 +368,47 @@ fun WidgetEditorScreen(
             }
         }
 
-        // Compact Layer Selection & Z-Order Bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            listOf(0 to "اليوم", 1 to "الساعة", 2 to "التاريخ").forEach { (idx, label) ->
-                FilterChip(
-                    selected = activeLayer == idx,
-                    onClick = { activeLayer = idx },
-                    label = { Text(label, fontSize = 12.sp) }
-                )
-            }
-            OutlinedButton(
-                onClick = { cfg = cfg.copy(dayInFrontOfClock = !cfg.dayInFrontOfClock) },
-                shape = RoundedCornerShape(16.dp),
-                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+        // Compact Layer Selection & Z-Order Bar (shown for standard templates)
+        if (!isStudio) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(if (cfg.dayInFrontOfClock) "اليوم أمام" else "الساعة أمام", fontSize = 12.sp)
-            }
-            IconButton(
-                onClick = {
-                    cfg = cfg.copy(
-                        dayOffsetX = 0f, dayOffsetY = 0f,
-                        clockOffsetX = 0f, clockOffsetY = 0f,
-                        dateOffsetX = 0f, dateOffsetY = 0f
+                listOf(0 to "اليوم", 1 to "الساعة", 2 to "التاريخ").forEach { (idx, label) ->
+                    FilterChip(
+                        selected = activeLayer == idx,
+                        onClick = { activeLayer = idx },
+                        label = { Text(label, fontSize = 12.sp) }
                     )
-                },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(Icons.Rounded.RestartAlt, contentDescription = "إعادة ضبط المواقع", tint = Color.White)
+                }
+                OutlinedButton(
+                    onClick = { cfg = cfg.copy(dayInFrontOfClock = !cfg.dayInFrontOfClock) },
+                    shape = RoundedCornerShape(16.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(if (cfg.dayInFrontOfClock) "اليوم أمام" else "الساعة أمام", fontSize = 12.sp)
+                }
+                IconButton(
+                    onClick = {
+                        cfg = cfg.copy(
+                            dayOffsetX = 0f, dayOffsetY = 0f,
+                            clockOffsetX = 0f, clockOffsetY = 0f,
+                            dateOffsetX = 0f, dateOffsetY = 0f
+                        )
+                    },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = "إعادة ضبط المواقع", tint = Color.White)
+                }
             }
+        } else {
+            Spacer(modifier = Modifier.height(8.dp))
         }
 
         // Unified frosted glass bottom-sheet editor panel
@@ -314,6 +425,18 @@ fun WidgetEditorScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+            if (isStudio) {
+                item {
+                    EditorSection("ستوديو بناء الويدجت بالطبقات") {
+                        com.abuhaiba.widgets.ui.components.CustomStudioControls(
+                            layers = cfg.customLayers.ifEmpty { com.abuhaiba.widgets.renderer.CustomStudioPainter.defaultLayers() },
+                            selectedLayerId = selectedStudioLayerId,
+                            onSelectLayer = { selectedStudioLayerId = it },
+                            onUpdateLayers = { newLayers -> cfg = cfg.copy(customLayers = newLayers) }
+                        )
+                    }
+                }
+            }
             // 1. Glass & Gradient Transparency Controls
             item {
                 EditorSection("الخلفية الزجاجية وتدرج الشفافية") {
@@ -475,6 +598,52 @@ fun WidgetEditorScreen(
                             checked = cfg.fontShadowEnabled,
                             onCheckedChange = { cfg = cfg.copy(fontShadowEnabled = it) }
                         )
+                    }
+
+                    if (cfg.fontShadowEnabled) {
+                        Text("حجم الظل: ${cfg.shadowRadius.toInt()}", style = MaterialTheme.typography.labelSmall)
+                        Slider(
+                            value = cfg.shadowRadius,
+                            onValueChange = { cfg = cfg.copy(shadowRadius = it) },
+                            valueRange = 0f..28f
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("إزاحة أفقية: ${cfg.shadowOffsetX.toInt()}", style = MaterialTheme.typography.labelSmall)
+                                Slider(value = cfg.shadowOffsetX, onValueChange = { cfg = cfg.copy(shadowOffsetX = it) }, valueRange = -20f..20f)
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("إزاحة عمودية: ${cfg.shadowOffsetY.toInt()}", style = MaterialTheme.typography.labelSmall)
+                                Slider(value = cfg.shadowOffsetY, onValueChange = { cfg = cfg.copy(shadowOffsetY = it) }, valueRange = -20f..20f)
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("حدود خارجية للخط (Stroke)", style = MaterialTheme.typography.bodyMedium)
+                            Text("يضيف إطاراً حول الحروف مع التحكم في السُمك واللون", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = cfg.fontStrokeEnabled,
+                            onCheckedChange = { cfg = cfg.copy(fontStrokeEnabled = it) }
+                        )
+                    }
+
+                    if (cfg.fontStrokeEnabled) {
+                        Text("سُمك الحدود (Stroke): ${String.format("%.1f", cfg.fontStrokeWidth)}", style = MaterialTheme.typography.labelSmall)
+                        Slider(
+                            value = cfg.fontStrokeWidth,
+                            onValueChange = { cfg = cfg.copy(fontStrokeWidth = it) },
+                            valueRange = 0.5f..10f
+                        )
+                        SwatchRow("لون حدود الخط (Stroke)", cfg.fontStrokeColorHex) {
+                            cfg = cfg.copy(fontStrokeColorHex = it)
+                        }
                     }
                 }
             }

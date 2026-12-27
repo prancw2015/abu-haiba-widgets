@@ -163,13 +163,16 @@ object PrayerAndClockPainters {
                 color = pal.text
             }
             WidgetDrawHelper.applyFontShadow(dayPaint, cfg, 10f)
-            WidgetDrawHelper.drawTextAutoFit(
+            WidgetDrawHelper.drawTextWithStroke(
                 canvas,
                 WidgetDrawHelper.formatDayTitle(cal, cfg),
                 b.centerX() + dxDay,
                 b.top + h * 0.57f + dyDay,
                 w * 0.90f,
                 dayPaint,
+                cfg.fontStrokeEnabled,
+                cfg.fontStrokeWidth,
+                cfg.fontStrokeColorHex.toInt(),
                 h * 0.11f
             )
         }
@@ -273,13 +276,16 @@ object PrayerAndClockPainters {
             color = pal.text
         }
         WidgetDrawHelper.applyFontShadow(mainPaint, cfg, 9f)
-        WidgetDrawHelper.drawTextAutoFit(
+        WidgetDrawHelper.drawTextWithStroke(
             canvas,
             mainWord,
             b.centerX() + dxDay,
             b.top + h * 0.44f + dyDay,
             w * 0.90f,
             mainPaint,
+            cfg.fontStrokeEnabled,
+            cfg.fontStrokeWidth,
+            cfg.fontStrokeColorHex.toInt(),
             h * 0.11f
         )
 

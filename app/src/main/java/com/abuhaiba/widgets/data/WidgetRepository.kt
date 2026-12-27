@@ -165,6 +165,17 @@ class WidgetRepository(context: Context) {
                     glassStyle = GlassStyle.SOLID,
                     glassOpacityPercent = 94
                 )
+                WidgetTemplateId.CUSTOM_STUDIO -> WidgetInstanceConfig(
+                    templateId = id,
+                    bgColorHex = 0xFF171324,
+                    bgSecondaryHex = 0xFF231D36,
+                    textColorHex = 0xFFFFFFFF,
+                    clockColorHex = 0xFFFFFFFF,
+                    accentColorHex = 0xFF8B5CF6,
+                    glassStyle = GlassStyle.GLASS_GRADIENT,
+                    glassOpacityPercent = 65,
+                    customLayers = com.abuhaiba.widgets.renderer.CustomStudioPainter.defaultLayers()
+                )
                 else -> WidgetInstanceConfig(templateId = id)
             }
         }
