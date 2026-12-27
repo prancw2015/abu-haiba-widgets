@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -227,6 +228,15 @@ private fun WidgetsRoot(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF1F1435),
+                        Color(0xFF101326),
+                        Color(0xFF0A0D18)
+                    )
+                )
+            )
             .statusBarsPadding()
     ) {
         val activeEdit = editingTemplate
@@ -312,28 +322,28 @@ private fun WidgetsRoot(
                 )
             }
 
-            // Floating Pill Bottom Navigation Bar (matching Roofa's sleek floating dock!)
+            // Frosted Glass Floating Pill Bottom Dock
             Surface(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 12.dp)
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
                     .fillMaxWidth(),
-                shape = RoundedCornerShape(32.dp),
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
-                shadowElevation = 10.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                shape = RoundedCornerShape(34.dp),
+                color = Color(0xD91A1629),
+                shadowElevation = 14.dp,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f))
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     MainTab.entries.forEach { tab ->
                         val selected = currentTab == tab
                         Surface(
-                            shape = RoundedCornerShape(24.dp),
-                            color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = RoundedCornerShape(28.dp),
+                            color = if (selected) Color(0xFF6D28D9) else Color.Transparent,
                             modifier = Modifier
                                 .weight(1f)
                                 .clickable { currentTab = tab }
@@ -346,7 +356,7 @@ private fun WidgetsRoot(
                                 Icon(
                                     imageVector = tab.icon,
                                     contentDescription = tab.labelAr,
-                                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    tint = if (selected) Color.White else Color(0xFFC4BEDA),
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
@@ -354,7 +364,7 @@ private fun WidgetsRoot(
                                     text = tab.labelAr,
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (selected) Color.White else Color(0xFFC4BEDA)
                                 )
                             }
                         }

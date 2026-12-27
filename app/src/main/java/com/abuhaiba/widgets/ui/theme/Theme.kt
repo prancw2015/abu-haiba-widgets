@@ -23,9 +23,12 @@ import com.abuhaiba.widgets.R
 import com.abuhaiba.widgets.data.ThemeMode
 import java.util.Calendar
 
-val TealPrimary = Color(0xFF0D9488)
-val TealPrimaryDark = Color(0xFF2DD4BF)
-val TealAccent = Color(0xFF0284C7)
+val TealPrimary = Color(0xFF6D28D9)
+val TealPrimaryDark = Color(0xFF8B5CF6)
+val TealAccent = Color(0xFF38BDF8)
+
+val GlassSurface = Color(0xFF171324)
+val GlassBorder = Color(0x28FFFFFF)
 
 val IbmPlexArabic = FontFamily(
     Font(R.font.plex_arabic_regular, FontWeight.Normal),
@@ -37,19 +40,19 @@ val IbmPlexArabic = FontFamily(
 
 private val DarkColorScheme = darkColorScheme(
     primary = TealPrimaryDark,
-    onPrimary = Color(0xFF042F2E),
-    primaryContainer = Color(0xFF0B3433),
-    onPrimaryContainer = Color(0xFF99F6E4),
-    secondary = Color(0xFF38BDF8),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF3B1D7A),
+    onPrimaryContainer = Color(0xFFEDE9FE),
+    secondary = TealAccent,
     onSecondary = Color(0xFF082F49),
-    background = Color(0xFF070D14),
-    onBackground = Color(0xFFF1F5F9),
-    surface = Color(0xFF0E1724),
-    onSurface = Color(0xFFF1F5F9),
-    surfaceVariant = Color(0xFF162233),
-    onSurfaceVariant = Color(0xFF94A3B8),
-    outline = Color(0xFF243447),
-    outlineVariant = Color(0xFF1A2636),
+    background = Color(0xFF0E0B1A),
+    onBackground = Color(0xFFF8FAFC),
+    surface = Color(0xFF171324),
+    onSurface = Color(0xFFF8FAFC),
+    surfaceVariant = Color(0xFF231D36),
+    onSurfaceVariant = Color(0xFFB4AECB),
+    outline = Color(0x33FFFFFF),
+    outlineVariant = Color(0x1EFFFFFF),
     error = Color(0xFFF87171)
 )
 

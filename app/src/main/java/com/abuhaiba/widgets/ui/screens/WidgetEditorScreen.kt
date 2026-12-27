@@ -128,7 +128,7 @@ fun WidgetEditorScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
     ) {
         // Top Bar
         Row(
@@ -139,12 +139,19 @@ fun WidgetEditorScreen(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع")
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.09f))
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "رجوع", tint = Color.White)
                 }
+                Spacer(modifier = Modifier.width(10.dp))
                 Column {
-                    Text(cfg.templateId.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(cfg.templateId.recommendedSlot.labelAr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(cfg.templateId.titleAr, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(cfg.templateId.recommendedSlot.labelAr, style = MaterialTheme.typography.labelSmall, color = Color(0xFFB4AECB))
                 }
             }
             Button(
@@ -156,7 +163,7 @@ fun WidgetEditorScreen(
                         requestPinWidget(context, cfg.templateId.recommendedSlot)
                     }
                 },
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 Icon(
                     if (isConfiguringExistingSlot) Icons.Rounded.Check else Icons.Rounded.AddToHomeScreen,
@@ -173,7 +180,8 @@ fun WidgetEditorScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(26.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(26.dp))
                 .background(WallpaperCatalog.brushFor(settings.previewWallpaperId))
                 .padding(18.dp),
             contentAlignment = Alignment.Center
@@ -197,13 +205,22 @@ fun WidgetEditorScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+        // Unified frosted glass bottom-sheet editor panel
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = Color(0xCC191529),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f))
         ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             // 1. Glass & Gradient Transparency Controls
             item {
                 EditorSection("الخلفية الزجاجية وتدرج الشفافية") {
@@ -349,6 +366,7 @@ fun WidgetEditorScreen(
 
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
+        }
     }
 }
 
@@ -356,12 +374,12 @@ fun WidgetEditorScreen(
 private fun EditorSection(title: String, content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(22.dp),
+        color = Color.White.copy(alpha = 0.06f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.14f))
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleMedium, color = Color(0xFFDDD6FE), fontWeight = FontWeight.Bold)
             content()
         }
     }
