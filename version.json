@@ -1,16 +1,16 @@
 {
-  "versionName": "1.2.0",
-  "versionCode": 4,
-  "releaseTitle": "Abu Haiba Widgets v1.2.0",
-  "releaseNotes": "- feat: dynamic week arc, transparent crescent, tashkeel, auto-fit kashida & glossy color beads (v1.2.0) (#10)",
-  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v1.2.0",
+  "versionName": "2.0.0",
+  "versionCode": 5,
+  "releaseTitle": "Abu Haiba Widgets v2.0.0",
+  "releaseNotes": "- feat: full glassmorphic plum/violet UI redesign, dark gallery tiles, frosted dock & unified editor sheet (v2.0.0) (#11)",
+  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v2.0.0",
   "assets": [
     {
       "name": "app-release.apk",
-      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.2.0/app-release.apk",
-      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.2.0/app-release.apk",
+      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.0.0/app-release.apk",
+      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v2.0.0/app-release.apk",
       "size": 13205250,
-      "sha256": "50f87b0c15b9aa1eeaaa4cb94a69b7c39e9083fa4d4a60e8ec050fb092f9a1fc"
+      "sha256": "f615ef94f0bd385fa7bef51460b64d0659e0115c9692be625c56ac1fb791768e"
     }
   ]
 }
