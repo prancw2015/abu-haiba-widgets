@@ -21,22 +21,18 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object WidgetFonts {
-    private var plexReg: Typeface? = null
-    private var plexMed: Typeface? = null
-    private var plexBold: Typeface? = null
-    private var amiriBold: Typeface? = null
-    private var ruqaaBold: Typeface? = null
-    private var reemKufi: Typeface? = null
+    private val cache = mutableMapOf<Int, Typeface>()
 
-    fun plexRegular(ctx: Context): Typeface = plexReg ?: load(ctx, R.font.plex_arabic_regular).also { plexReg = it }
-    fun plexMedium(ctx: Context): Typeface = plexMed ?: load(ctx, R.font.plex_arabic_medium).also { plexMed = it }
-    fun plexBold(ctx: Context): Typeface = plexBold ?: load(ctx, R.font.plex_arabic_bold).also { plexBold = it }
-    fun amiriBold(ctx: Context): Typeface = amiriBold ?: load(ctx, R.font.amiri_bold).also { amiriBold = it }
-    fun ruqaaBold(ctx: Context): Typeface = ruqaaBold ?: load(ctx, R.font.aref_ruqaa_bold).also { ruqaaBold = it }
-    fun reemKufi(ctx: Context): Typeface = reemKufi ?: load(ctx, R.font.reem_kufi).also { reemKufi = it }
+    fun byResId(ctx: Context, resId: Int): Typeface =
+        cache[resId] ?: (runCatching { ResourcesCompat.getFont(ctx, resId) }.getOrNull() ?: Typeface.DEFAULT_BOLD)
+            .also { cache[resId] = it }
 
-    private fun load(ctx: Context, resId: Int): Typeface =
-        runCatching { ResourcesCompat.getFont(ctx, resId) }.getOrNull() ?: Typeface.DEFAULT_BOLD
+    fun plexRegular(ctx: Context): Typeface = byResId(ctx, R.font.plex_arabic_regular)
+    fun plexMedium(ctx: Context): Typeface = byResId(ctx, R.font.plex_arabic_medium)
+    fun plexBold(ctx: Context): Typeface = byResId(ctx, R.font.plex_arabic_bold)
+    fun amiriBold(ctx: Context): Typeface = byResId(ctx, R.font.amiri_bold)
+    fun ruqaaBold(ctx: Context): Typeface = byResId(ctx, R.font.aref_ruqaa_bold)
+    fun reemKufi(ctx: Context): Typeface = byResId(ctx, R.font.reem_kufi)
 }
 
 data class ResolvedPalette(
@@ -66,21 +62,51 @@ object WidgetDrawHelper {
         )
     }
 
-    fun resolveDayTypeface(context: Context, style: DayCalligraphyStyle): Typeface = when (style) {
-        DayCalligraphyStyle.RUQAA -> WidgetFonts.ruqaaBold(context)
-        DayCalligraphyStyle.AMIRI_KASHIDA -> WidgetFonts.amiriBold(context)
-        DayCalligraphyStyle.REEM_KUFI -> WidgetFonts.reemKufi(context)
-        DayCalligraphyStyle.MODERN_PLEX -> WidgetFonts.plexBold(context)
-        DayCalligraphyStyle.ENGLISH_BADGE -> WidgetFonts.plexBold(context)
+    fun resolveFontResId(style: DayCalligraphyStyle): Int = when (style) {
+        DayCalligraphyStyle.RUQAA -> R.font.aref_ruqaa_bold
+        DayCalligraphyStyle.RUQAA_INK -> R.font.aref_ruqaa_ink_bold
+        DayCalligraphyStyle.AMIRI_KASHIDA -> R.font.amiri_bold
+        DayCalligraphyStyle.SCHEHERAZADE -> R.font.scheherazade_new_bold
+        DayCalligraphyStyle.GULZAR -> R.font.gulzar_regular
+        DayCalligraphyStyle.RAKKAS -> R.font.rakkas_regular
+        DayCalligraphyStyle.LALEZAR -> R.font.lalezar_regular
+        DayCalligraphyStyle.KATIBEH -> R.font.katibeh_regular
+        DayCalligraphyStyle.VIBES -> R.font.vibes_regular
+        DayCalligraphyStyle.ALKALAMI -> R.font.alkalami_regular
+        DayCalligraphyStyle.LATEEF -> R.font.lateef_bold
+        DayCalligraphyStyle.HARMATTAN -> R.font.harmattan_bold
+        DayCalligraphyStyle.REEM_KUFI -> R.font.reem_kufi
+        DayCalligraphyStyle.REEM_KUFI_FUN -> R.font.reem_kufi_fun_bold
+        DayCalligraphyStyle.QAHIRI -> R.font.qahiri_regular
+        DayCalligraphyStyle.JOMHURIA -> R.font.jomhuria_regular
+        DayCalligraphyStyle.EL_MESSIRI -> R.font.el_messiri_bold
+        DayCalligraphyStyle.CAIRO -> R.font.cairo_bold
+        DayCalligraphyStyle.TAJAWAL -> R.font.tajawal_bold
+        DayCalligraphyStyle.CHANGA -> R.font.changa_bold
+        DayCalligraphyStyle.MARHEY -> R.font.marhey_bold
+        DayCalligraphyStyle.LEMONADA -> R.font.lemonada_bold
+        DayCalligraphyStyle.MODERN_PLEX -> R.font.plex_arabic_bold
+        DayCalligraphyStyle.ENGLISH_BADGE -> R.font.plex_arabic_bold
     }
+
+    fun resolveDayTypeface(context: Context, style: DayCalligraphyStyle): Typeface =
+        WidgetFonts.byResId(context, resolveFontResId(style))
+
+    fun applyFontShadow(paint: Paint, cfg: WidgetInstanceConfig, radius: Float = 8f) {
+        if (cfg.fontShadowEnabled) {
+            paint.setShadowLayer(radius, 0f, 3f, Color.argb(145, 0, 0, 0))
+        } else {
+            paint.clearShadowLayer()
+        }
+    }
+
+    fun dayScaleFactor(cfg: WidgetInstanceConfig): Float =
+        (cfg.dayFontScale.coerceIn(60, 160) / 100f)
 
     fun formatDayTitle(cal: Calendar, cfg: WidgetInstanceConfig): String {
         return when (cfg.dayStyle) {
             DayCalligraphyStyle.ENGLISH_BADGE -> PrayerEngine.dayNameEn(cal)
-            DayCalligraphyStyle.AMIRI_KASHIDA,
-            DayCalligraphyStyle.RUQAA,
-            DayCalligraphyStyle.REEM_KUFI,
-            DayCalligraphyStyle.MODERN_PLEX -> {
+            else -> {
                 val base = PrayerEngine.dayNameAr(cal, tashkeel = cfg.showTashkeel)
                 if (cfg.kashidaLength > 0) PrayerEngine.applyKashida(base, cfg.kashidaLength) else base
             }

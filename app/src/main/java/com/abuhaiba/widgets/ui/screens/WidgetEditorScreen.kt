@@ -39,7 +39,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AddToHomeScreen
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -52,6 +55,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -61,10 +65,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.abuhaiba.widgets.data.AppGlobalSettings
 import com.abuhaiba.widgets.data.DayCalligraphyStyle
@@ -72,6 +82,7 @@ import com.abuhaiba.widgets.data.GlassStyle
 import com.abuhaiba.widgets.data.WidgetInstanceConfig
 import com.abuhaiba.widgets.data.WidgetSlotSize
 import com.abuhaiba.widgets.data.WidgetTemplateId
+import com.abuhaiba.widgets.renderer.WidgetDrawHelper
 import com.abuhaiba.widgets.renderer.WidgetRenderer
 import com.abuhaiba.widgets.widget.Slot2x2WidgetProvider
 import com.abuhaiba.widgets.widget.Slot4x1WidgetProvider
@@ -104,6 +115,9 @@ fun WidgetEditorScreen(
 ) {
     val context = LocalContext.current
     var cfg by remember(initialConfig) { mutableStateOf(initialConfig) }
+    var activeLayer by remember { mutableIntStateOf(0) } // 0 = Day, 1 = Clock, 2 = Date
+    var previewSize by remember { mutableStateOf(IntSize(1, 1)) }
+    var fontGroupFilter by remember { mutableStateOf("الكل") }
 
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -175,7 +189,7 @@ fun WidgetEditorScreen(
             }
         }
 
-        // Live Preview Backdrop (shows glass transparency + gradient clearly!)
+        // Live Preview Backdrop (drag with finger to reposition selected layer!)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -183,7 +197,7 @@ fun WidgetEditorScreen(
                 .clip(RoundedCornerShape(26.dp))
                 .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(26.dp))
                 .background(WallpaperCatalog.brushFor(settings.previewWallpaperId))
-                .padding(18.dp),
+                .padding(14.dp),
             contentAlignment = Alignment.Center
         ) {
             if (!settings.customPreviewWallpaperPath.isNullOrBlank()) {
@@ -200,12 +214,91 @@ fun WidgetEditorScreen(
                 contentDescription = cfg.templateId.titleAr,
                 modifier = Modifier
                     .fillMaxWidth(if (aspect < 1.2f) 0.65f else 1f)
-                    .aspectRatio(aspect),
+                    .aspectRatio(aspect)
+                    .onSizeChanged { previewSize = it }
+                    .pointerInput(activeLayer, previewSize) {
+                        detectDragGestures { change, dragAmount ->
+                            change.consume()
+                            val pw = previewSize.width.coerceAtLeast(1).toFloat()
+                            val ph = previewSize.height.coerceAtLeast(1).toFloat()
+                            val dx = dragAmount.x / pw
+                            val dy = dragAmount.y / ph
+                            cfg = when (activeLayer) {
+                                0 -> cfg.copy(
+                                    dayOffsetX = (cfg.dayOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                    dayOffsetY = (cfg.dayOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                )
+                                1 -> cfg.copy(
+                                    clockOffsetX = (cfg.clockOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                    clockOffsetY = (cfg.clockOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                )
+                                else -> cfg.copy(
+                                    dateOffsetX = (cfg.dateOffsetX + dx).coerceIn(-0.45f, 0.45f),
+                                    dateOffsetY = (cfg.dateOffsetY + dy).coerceIn(-0.45f, 0.45f)
+                                )
+                            }
+                        }
+                    },
                 contentScale = ContentScale.Fit
             )
+            // Tiny subtle hint badge
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter),
+                shape = RoundedCornerShape(16.dp),
+                color = Color.Black.copy(alpha = 0.48f)
+            ) {
+                val activeName = when (activeLayer) {
+                    0 -> "اليوم"
+                    1 -> "الساعة"
+                    else -> "التاريخ"
+                }
+                Text(
+                    text = "اسحب بإصبعك لتحريك طبقة: $activeName",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                )
+            }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        // Compact Layer Selection & Z-Order Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(0 to "اليوم", 1 to "الساعة", 2 to "التاريخ").forEach { (idx, label) ->
+                FilterChip(
+                    selected = activeLayer == idx,
+                    onClick = { activeLayer = idx },
+                    label = { Text(label, fontSize = 12.sp) }
+                )
+            }
+            OutlinedButton(
+                onClick = { cfg = cfg.copy(dayInFrontOfClock = !cfg.dayInFrontOfClock) },
+                shape = RoundedCornerShape(16.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(if (cfg.dayInFrontOfClock) "اليوم أمام" else "الساعة أمام", fontSize = 12.sp)
+            }
+            IconButton(
+                onClick = {
+                    cfg = cfg.copy(
+                        dayOffsetX = 0f, dayOffsetY = 0f,
+                        clockOffsetX = 0f, clockOffsetY = 0f,
+                        dateOffsetX = 0f, dateOffsetY = 0f
+                    )
+                },
+                modifier = Modifier.size(36.dp)
+            ) {
+                Icon(Icons.Rounded.RestartAlt, contentDescription = "إعادة ضبط المواقع", tint = Color.White)
+            }
+        }
 
         // Unified frosted glass bottom-sheet editor panel
         Surface(
@@ -250,21 +343,86 @@ fun WidgetEditorScreen(
                 }
             }
 
-            // 2. Day Calligraphy Styles + Kashida Length
+            // 2. Full 24-Font Library & Controls (moved to top for quick access!)
             item {
-                EditorSection("شكل كتابة الأيام والكشيدة") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                val fontGroups = listOf("الكل", "مخطوط", "كلاسيكي", "كوفي", "عريض", "حديث", "مرح", "إنجليزي")
+                val visibleFonts = remember(fontGroupFilter) {
+                    if (fontGroupFilter == "الكل") DayCalligraphyStyle.entries
+                    else DayCalligraphyStyle.entries.filter { it.groupAr == fontGroupFilter }
+                }
+                EditorSection("الخطوط العربية المميزة (${DayCalligraphyStyle.entries.size} خط) والتحكم الكامل") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        DayCalligraphyStyle.entries.forEach { st ->
+                        fontGroups.forEach { grp ->
                             FilterChip(
-                                selected = cfg.dayStyle == st,
-                                onClick = { cfg = cfg.copy(dayStyle = st) },
-                                label = { Text(st.labelAr) }
+                                selected = fontGroupFilter == grp,
+                                onClick = { fontGroupFilter = grp },
+                                label = { Text(grp, fontSize = 12.sp) }
                             )
                         }
                     }
+
+                    // Visual scrollable row of font preview cards rendered in their ACTUAL font!
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        visibleFonts.forEach { st ->
+                            val isSel = cfg.dayStyle == st
+                            val sampleFamily = remember(st) {
+                                runCatching { FontFamily(Font(WidgetDrawHelper.resolveFontResId(st))) }.getOrDefault(FontFamily.Default)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isSel) Color(0xFF6D28D9).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.06f),
+                                border = BorderStroke(
+                                    width = if (isSel) 2.dp else 1.dp,
+                                    color = if (isSel) Color(0xFFA78BFA) else Color.White.copy(alpha = 0.14f)
+                                ),
+                                modifier = Modifier
+                                    .width(110.dp)
+                                    .clickable { cfg = cfg.copy(dayStyle = st) }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = when {
+                                            st == DayCalligraphyStyle.ENGLISH_BADGE -> "SAT"
+                                            cfg.showTashkeel -> "السَّبْت"
+                                            else -> "السبت"
+                                        },
+                                        fontFamily = sampleFamily,
+                                        fontSize = 24.sp,
+                                        color = Color.White,
+                                        maxLines = 1
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = st.labelAr,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = if (isSel) Color(0xFFEDE9FE) else Color(0xFFB4AECB),
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Text("حجم خط اليوم / العنوان: ${cfg.dayFontScale}%", style = MaterialTheme.typography.labelLarge)
+                    Slider(
+                        value = cfg.dayFontScale.toFloat(),
+                        onValueChange = { cfg = cfg.copy(dayFontScale = it.roundToInt()) },
+                        valueRange = 60f..160f
+                    )
+
                     if (cfg.dayStyle != DayCalligraphyStyle.ENGLISH_BADGE) {
                         Text("طول الكشيدة في أسماء الأيام: ${cfg.kashidaLength}", style = MaterialTheme.typography.labelLarge)
                         Slider(
@@ -287,6 +445,36 @@ fun WidgetEditorScreen(
                                 onCheckedChange = { cfg = cfg.copy(showTashkeel = it) }
                             )
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("تطبيق نفس الخط على الساعة", style = MaterialTheme.typography.bodyMedium)
+                            Text("استخدم الخط المختار لأرقام الساعة أيضاً", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = cfg.useCustomFontForClock,
+                            onCheckedChange = { cfg = cfg.copy(useCustomFontForClock = it) }
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("ظل ناعم خلف النص", style = MaterialTheme.typography.bodyMedium)
+                            Text("يزيد وضوح الخطوط فوق الخلفيات المزخرفة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = cfg.fontShadowEnabled,
+                            onCheckedChange = { cfg = cfg.copy(fontShadowEnabled = it) }
+                        )
                     }
                 }
             }

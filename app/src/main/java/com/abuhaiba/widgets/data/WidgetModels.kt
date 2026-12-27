@@ -121,6 +121,16 @@ data class WidgetInstanceConfig(
     val kashidaLength: Int = 6,             // 0..24 tatweel count
     val dayStyle: DayCalligraphyStyle = DayCalligraphyStyle.RUQAA,
     val showTashkeel: Boolean = false,
+    val dayFontScale: Int = 100,            // 60..160 percent
+    val useCustomFontForClock: Boolean = false,
+    val fontShadowEnabled: Boolean = true,
+    val dayOffsetX: Float = 0f,             // -0.45..0.45 fraction of card width
+    val dayOffsetY: Float = 0f,             // -0.45..0.45 fraction of card height
+    val clockOffsetX: Float = 0f,
+    val clockOffsetY: Float = 0f,
+    val dateOffsetX: Float = 0f,
+    val dateOffsetY: Float = 0f,
+    val dayInFrontOfClock: Boolean = true,  // Z-order toggle: Day in front of Clock vs behind
     val dynamicWallpaperColors: Boolean = false,
     val use24Hour: Boolean = false,
     val arabicNumerals: Boolean = false,
