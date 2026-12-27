@@ -81,10 +81,47 @@ object WidgetDrawHelper {
             DayCalligraphyStyle.RUQAA,
             DayCalligraphyStyle.REEM_KUFI,
             DayCalligraphyStyle.MODERN_PLEX -> {
-                val base = PrayerEngine.dayNameAr(cal)
+                val base = PrayerEngine.dayNameAr(cal, tashkeel = cfg.showTashkeel)
                 if (cfg.kashidaLength > 0) PrayerEngine.applyKashida(base, cfg.kashidaLength) else base
             }
         }
+    }
+
+    /**
+     * Draws text centered at (x, y) while automatically reducing textSize if it exceeds maxWidth.
+     * Ensures dramatic Kashida-stretched titles never clip at widget edges.
+     */
+    fun drawTextAutoFit(
+        canvas: Canvas,
+        text: String,
+        x: Float,
+        y: Float,
+        maxWidth: Float,
+        paint: Paint,
+        minTextSize: Float = 14f
+    ) {
+        val originalSize = paint.textSize
+        val measured = paint.measureText(text)
+        if (measured > maxWidth && measured > 0f) {
+            val scaled = (originalSize * (maxWidth / measured)).coerceAtLeast(minTextSize)
+            paint.textSize = scaled
+        }
+        canvas.drawText(text, x, y, paint)
+        paint.textSize = originalSize
+    }
+
+    /**
+     * Draws a genuinely transparent crescent moon using Path.Op.DIFFERENCE so it looks crisp
+     * on frosted glass and transparent gradient widgets.
+     */
+    fun drawCrescent(canvas: Canvas, cx: Float, cy: Float, radius: Float, color: Int) {
+        val outer = Path().apply { addCircle(cx, cy, radius, Path.Direction.CW) }
+        val inner = Path().apply {
+            addCircle(cx + radius * 0.44f, cy - radius * 0.14f, radius * 0.84f, Path.Direction.CW)
+        }
+        val crescent = Path().apply { op(outer, inner, Path.Op.DIFFERENCE) }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color }
+        canvas.drawPath(crescent, paint)
     }
 
     fun withAlpha(color: Int, alpha01: Float): Int {

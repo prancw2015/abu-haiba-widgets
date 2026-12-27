@@ -118,8 +118,9 @@ data class WidgetInstanceConfig(
     val glassGradientStrength: Int = 55,    // 0..100 gradient transparency falloff
     val cornerRadiusDp: Int = 28,           // 0..48
     val scalePercent: Int = 100,            // 65..100
-    val kashidaLength: Int = 6,             // 0..14 tatweel count
+    val kashidaLength: Int = 6,             // 0..24 tatweel count
     val dayStyle: DayCalligraphyStyle = DayCalligraphyStyle.RUQAA,
+    val showTashkeel: Boolean = false,
     val dynamicWallpaperColors: Boolean = false,
     val use24Hour: Boolean = false,
     val arabicNumerals: Boolean = false,
