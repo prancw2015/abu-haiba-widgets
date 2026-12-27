@@ -253,9 +253,23 @@ fun WidgetEditorScreen(
                         Slider(
                             value = cfg.kashidaLength.toFloat(),
                             onValueChange = { cfg = cfg.copy(kashidaLength = it.roundToInt()) },
-                            valueRange = 0f..14f,
-                            steps = 13
+                            valueRange = 0f..24f,
+                            steps = 23
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("تشكيل أسماء الأيام", style = MaterialTheme.typography.bodyMedium)
+                                Text("إظهار الحركات (السَّبْت، الجُمُعَة...) كما في الخط العربي", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Switch(
+                                checked = cfg.showTashkeel,
+                                onCheckedChange = { cfg = cfg.copy(showTashkeel = it) }
+                            )
+                        }
                     }
                 }
             }
@@ -365,14 +379,33 @@ private fun SwatchRow(label: String, selectedHex: Long, onSelect: (Long) -> Unit
         ) {
             swatchColors.forEach { hex ->
                 val isSelected = selectedHex == hex
+                val beadColor = Color(hex)
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
-                        .clip(CircleShape)
-                        .background(Color(hex))
+                        .size(38.dp)
                         .border(
-                            width = if (isSelected) 3.dp else 1.dp,
-                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray.copy(alpha = 0.4f),
+                            width = if (isSelected) 2.5.dp else 0.dp,
+                            color = if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
+                            shape = CircleShape
+                        )
+                        .padding(if (isSelected) 3.dp else 0.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(
+                                    Color(
+                                        red = (beadColor.red + 0.28f).coerceAtMost(1f),
+                                        green = (beadColor.green + 0.28f).coerceAtMost(1f),
+                                        blue = (beadColor.blue + 0.28f).coerceAtMost(1f),
+                                        alpha = 1f
+                                    ),
+                                    beadColor
+                                )
+                            )
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = 0.28f),
                             shape = CircleShape
                         )
                         .clickable { onSelect(hex) }

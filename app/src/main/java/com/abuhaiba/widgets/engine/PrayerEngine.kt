@@ -60,6 +60,16 @@ object PrayerEngine {
         Calendar.FRIDAY to "الجمعة"
     )
 
+    private val arabicDaysTashkeel = mapOf(
+        Calendar.SATURDAY to "السَّبْت",
+        Calendar.SUNDAY to "الأَحَد",
+        Calendar.MONDAY to "الإِثْنَين",
+        Calendar.TUESDAY to "الثُّلَاثَاء",
+        Calendar.WEDNESDAY to "الأَرْبِعَاء",
+        Calendar.THURSDAY to "الخَمِيس",
+        Calendar.FRIDAY to "الجُمُعَة"
+    )
+
     private val englishDays = mapOf(
         Calendar.SATURDAY to "SATURDAY",
         Calendar.SUNDAY to "SUNDAY",
@@ -80,7 +90,12 @@ object PrayerEngine {
         "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"
     )
 
-    fun dayNameAr(cal: Calendar): String = arabicDays[cal.get(Calendar.DAY_OF_WEEK)] ?: "السبت"
+    fun dayNameAr(cal: Calendar, tashkeel: Boolean = false): String {
+        val dow = cal.get(Calendar.DAY_OF_WEEK)
+        return if (tashkeel) arabicDaysTashkeel[dow] ?: "السَّبْت"
+        else arabicDays[dow] ?: "السبت"
+    }
+
     fun dayNameEn(cal: Calendar): String = englishDays[cal.get(Calendar.DAY_OF_WEEK)] ?: "SATURDAY"
     fun monthNameAr(cal: Calendar): String = gregorianMonthsAr[cal.get(Calendar.MONTH).coerceIn(0, 11)]
     fun monthNameEn(cal: Calendar): String = gregorianMonthsEn[cal.get(Calendar.MONTH).coerceIn(0, 11)]
@@ -91,7 +106,7 @@ object PrayerEngine {
      */
     fun applyKashida(word: String, count: Int): String {
         if (count <= 0 || word.length < 3) return word
-        val tatweel = "ـ".repeat(count.coerceIn(0, 16))
+        val tatweel = "ـ".repeat(count.coerceIn(0, 24))
         val nonJoiningAfter = setOf('ا', 'أ', 'إ', 'آ', 'د', 'ذ', 'ر', 'ز', 'و', 'ؤ', 'ة', 'ى', 'ء')
         // Prefer stretching before the last 1-2 letters if the preceding letter connects forward
         for (idx in (word.length - 2) downTo 1) {
