@@ -1,16 +1,16 @@
 {
-  "versionName": "1.1.0",
-  "versionCode": 3,
-  "releaseTitle": "Abu Haiba Widgets v1.1.0",
-  "releaseNotes": "- fix: use next.time12 in PrayerLiveNotifier (#8)",
-  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v1.1.0",
+  "versionName": "1.2.0",
+  "versionCode": 4,
+  "releaseTitle": "Abu Haiba Widgets v1.2.0",
+  "releaseNotes": "- feat: dynamic week arc, transparent crescent, tashkeel, auto-fit kashida & glossy color beads (v1.2.0) (#10)",
+  "htmlUrl": "https://github.com/prancw2015/abu-haiba-widgets/releases/tag/v1.2.0",
   "assets": [
     {
       "name": "app-release.apk",
-      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.1.0/app-release.apk",
-      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.1.0/app-release.apk",
-      "size": 13188866,
-      "sha256": "e121262ef3cfde85c258fc2297aa30ca6f53d4c433089bf29f2a4ef79c1c2c1d"
+      "url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.2.0/app-release.apk",
+      "browser_download_url": "https://github.com/prancw2015/abu-haiba-widgets/releases/download/v1.2.0/app-release.apk",
+      "size": 13205250,
+      "sha256": "50f87b0c15b9aa1eeaaa4cb94a69b7c39e9083fa4d4a60e8ec050fb092f9a1fc"
     }
   ]
 }
