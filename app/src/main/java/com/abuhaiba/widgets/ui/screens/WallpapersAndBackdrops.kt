@@ -41,7 +41,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,6 +90,13 @@ fun WallpapersScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showDepthMaker by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+
+    if (showDepthMaker) {
+        com.abuhaiba.widgets.ui.components.DepthWallpaperDialog(
+            onDismiss = { showDepthMaker = false }
+        )
+    }
 
     val galleryPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -105,16 +116,26 @@ fun WallpapersScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Text("الخلفيات والمظهر", style = MaterialTheme.typography.headlineMedium)
+        Text("الخلفيات والمظهر", style = MaterialTheme.typography.headlineMedium, color = Color.White)
         Text(
-            "اختر خلفية للمعاينة الزجاجية أو عيّنها مباشرة خلفيةً لهاتفك",
+            "اختر خلفية للمعاينة الزجاجية أو اصنع خلفية عمق الساعة خلف الشخص",
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = Color(0xFFB4AECB)
         )
         Spacer(modifier = Modifier.height(10.dp))
+
+        Button(
+            onClick = { showDepthMaker = true },
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Text("✨ صانع خلفيات العمق (الساعة خلف الشخص)", fontWeight = FontWeight.Bold)
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedButton(
             onClick = { galleryPicker.launch(arrayOf("image/*")) },
